@@ -1,0 +1,266 @@
+/* Portal theme: structure shared by every direction. Loaded after the mirrored portal.css by
+   server/src/portal-theme.cjs. It restyles the DOM that portal-main.js builds (pt-* classes) and
+   never adds, removes or reorders interactive elements — only presentation changes.
+   A direction file sets the --t-* variables and @imports this file. */
+
+:root {
+  --t-display: "Noto Serif", Cambria, Georgia, "Times New Roman", serif;
+  --t-sans: "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --pt-sans: var(--t-sans);
+}
+
+html, body { background: var(--t-page); }
+
+/* ---- Stage: our illustration replaces the original animated hero canvas ---- */
+.pt-stage {
+  background: var(--t-overlay), var(--t-bg) center / cover no-repeat, var(--t-page);
+}
+.pt-stage .pt-still,
+.pt-stage .pt-canvas { display: none !important; }
+
+/* ---- The four sect heroes (original art from the mirrored client, transparent AVIF) ----
+   Left pair: Thiếu Lâm + Đào Hoa; right pair: Toàn Chân + Cổ Mộ, each with its title plate.
+   A direction tunes size, spread, glow and the plates through --t-hero-* variables. */
+.pt-stage::before,
+.pt-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  filter: var(--t-hero-filter, drop-shadow(0 18px 30px rgba(0, 0, 0, .45)));
+  animation: t-hero-in 1.1s cubic-bezier(.2, .8, .2, 1) both, t-hero-breathe 6s ease-in-out 1.1s infinite;
+}
+.pt-stage::before {
+  --x: -60px;
+  background-image:
+    url("/cdn/v/7c1bebf98598/img/brand/web-title-shaolin.avif"),
+    url("/cdn/v/7c1bebf98598/img/brand/web-title-taohua.avif"),
+    url("/cdn/v/7c1bebf98598/img/brand/web-hero-taohua.avif"),
+    url("/cdn/v/7c1bebf98598/img/brand/web-hero-shaolin.avif");
+  background-size: var(--t-plate, 12vw) auto, var(--t-plate, 12vw) auto, auto var(--t-hero-h2, 70vh), auto var(--t-hero-h, 80vh);
+  background-position:
+    var(--t-plate-l1, 4vw) calc(100% - 2vh),
+    var(--t-plate-l2, 17vw) calc(100% - 2vh),
+    var(--t-hero-l2, 12vw) var(--t-hero-y2, 100%),
+    var(--t-hero-l1, -3vw) var(--t-hero-y, 100%);
+}
+.pt-stage::after {
+  --x: 60px;
+  animation-delay: .15s, 1.25s;
+  background-image:
+    url("/cdn/v/7c1bebf98598/img/brand/web-title-quanzhen.avif"),
+    url("/cdn/v/7c1bebf98598/img/brand/web-title-gumu.avif"),
+    url("/cdn/v/7c1bebf98598/img/brand/web-hero-quanzhen.avif"),
+    url("/cdn/v/7c1bebf98598/img/brand/web-hero-gumu.avif");
+  background-size: var(--t-plate, 12vw) auto, var(--t-plate, 12vw) auto, auto var(--t-hero-h2, 70vh), auto var(--t-hero-h, 80vh);
+  background-position:
+    right var(--t-plate-l2, 17vw) bottom 2vh,
+    right var(--t-plate-l1, 4vw) bottom 2vh,
+    right var(--t-hero-l2, 12vw) bottom 0,
+    right var(--t-hero-l1, -3vw) bottom 0;
+}
+@keyframes t-hero-in {
+  from { opacity: 0; transform: translateX(var(--x)) scale(1.03); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes t-hero-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-stage::before, .pt-stage::after { animation: none; }
+}
+
+/* Web-only project: no desktop launcher download. */
+.lg-launcher { display: none !important; }
+
+/* ---- Layout: brand top-left, card centred (direction may shift it) ---- */
+.pt-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 432px) minmax(0, var(--t-right, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 3vw;
+  padding: max(22px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right))
+    max(22px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+}
+.pt-card { grid-column: 2; grid-row: 1 / -1; }
+/* The server list is wider than the login form but stays in the centre column, clear of the heroes. */
+.pt-layout:has(.pt-card-servers) {
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 560px) minmax(0, var(--t-right, 1fr));
+}
+.pt-card.pt-card-servers { width: auto; justify-self: stretch; }
+
+/* ---- Brand: project icon + wordmark (the original publisher logo image is hidden) ---- */
+.pt-brand {
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px 14px;
+  line-height: 1.1;
+  padding: var(--t-brand-pad, 0);
+  border-radius: var(--t-radius);
+  background: var(--t-brand-plate, none);
+  -webkit-backdrop-filter: var(--t-card-filter, none);
+  backdrop-filter: var(--t-card-filter, none);
+}
+.pt-brand::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--t-icon-radius, 14px);
+  background: var(--t-icon) center / cover no-repeat;
+  box-shadow: var(--t-icon-shadow, 0 6px 18px rgba(0, 0, 0, .25));
+}
+.pt-brand .pt-logo { display: none; }
+.pt-brand .pt-title {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  margin: 0;
+  font: 700 22px/1.15 var(--t-display);
+  letter-spacing: .4px;
+  color: var(--t-brand-ink);
+  text-shadow: var(--t-brand-shadow, none);
+}
+.pt-brand .pt-title::after {
+  content: var(--t-domain, "mongchiton.alandev.io.vn");
+  display: block;
+  margin-top: 3px;
+  font: 500 12px/1.2 var(--t-sans);
+  letter-spacing: .6px;
+  color: var(--t-brand-muted);
+}
+.pt-brand .pt-age {
+  order: 3;
+  width: 150px;
+  opacity: .82;
+  margin-left: 6px;
+}
+
+/* ---- Card ---- */
+.pt-card {
+  padding: 30px 30px 24px;
+  color: var(--t-ink);
+  background: var(--t-card);
+  border: 1px solid var(--t-card-border);
+  border-radius: var(--t-radius);
+  box-shadow: var(--t-card-shadow);
+  -webkit-backdrop-filter: var(--t-card-filter, none);
+  backdrop-filter: var(--t-card-filter, none);
+}
+.pt-card::before {
+  left: 28px;
+  right: auto;
+  width: var(--t-bar-width, 48px);
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--t-accent);
+}
+.pt-card-title {
+  font: 700 28px/1.2 var(--t-display);
+  letter-spacing: .3px;
+  color: var(--t-title);
+}
+.pt-card-sub { color: var(--t-muted); }
+.pt-note {
+  color: var(--t-ink);
+  background: var(--t-tile-on);
+  border-left-color: var(--t-accent-solid);
+  border-radius: var(--t-radius-sm);
+}
+
+/* ---- Fields ---- */
+.pt-label { color: var(--t-label); font-weight: 600; }
+.pt-input {
+  height: 46px;
+  color: var(--t-ink);
+  background: var(--t-field);
+  border: 1px solid var(--t-field-border);
+  border-radius: var(--t-radius-sm);
+}
+.pt-input:focus {
+  border-color: var(--t-accent-solid);
+  box-shadow: 0 0 0 3px var(--t-focus);
+}
+.pt-input::placeholder { color: var(--t-muted); }
+
+.pt-check { color: var(--t-label); }
+.pt-check-box {
+  background: var(--t-field);
+  border-color: var(--t-field-border);
+  border-radius: 4px;
+}
+.pt-check.on .pt-check-box {
+  background: var(--t-accent-solid);
+  border-color: var(--t-accent-solid);
+}
+.pt-check.on .pt-check-box::after { border-color: var(--t-on-accent); }
+.pt-check:focus-visible,
+.pt-btn:focus-visible,
+.pt-server:focus-visible { outline-color: var(--t-accent-solid); }
+.pt-error { color: var(--t-danger); }
+
+/* ---- Buttons ---- */
+.pt-btn { border-radius: var(--t-radius-sm); font-family: var(--t-sans); }
+.pt-btn-main {
+  color: var(--t-on-accent);
+  border: 1px solid var(--t-main-border);
+  background: var(--t-main);
+  box-shadow: var(--t-main-shadow);
+  text-shadow: none;
+}
+.pt-btn-main:hover:not(:disabled) { filter: brightness(1.07); box-shadow: var(--t-main-shadow); }
+.pt-btn-soft {
+  color: var(--t-soft-ink);
+  border: 1px solid var(--t-soft-border);
+  background: var(--t-soft);
+}
+.pt-link { color: var(--t-link); }
+
+/* ---- Server select ---- */
+.pt-who-label { color: var(--t-muted); }
+.pt-who-name { color: var(--t-ink); }
+.pt-server {
+  color: var(--t-ink);
+  background: var(--t-tile);
+  border: 1px solid var(--t-tile-border);
+  border-radius: var(--t-radius-sm);
+}
+.pt-server:hover { background: var(--t-tile-hover); border-color: var(--t-field-border); }
+.pt-server.on {
+  background: var(--t-tile-on);
+  border-color: var(--t-accent-solid);
+  box-shadow: 0 0 0 2px var(--t-focus);
+}
+.pt-server-label { color: var(--t-accent-solid); }
+.pt-server-name { color: var(--t-ink); }
+.pt-server-sub { color: var(--t-muted); }
+.pt-tag-last { color: var(--t-accent-solid); background: var(--t-focus); }
+.pt-face { font-family: var(--t-display); }
+
+/* ---- Toast ---- */
+.pt-toast {
+  color: var(--t-ink);
+  background: var(--t-toast);
+  border-color: var(--t-card-border);
+  border-radius: var(--t-radius-sm);
+}
+.pt-toast-error { color: var(--t-danger); border-color: var(--t-danger); }
+
+/* ---- Small screens: brand on top, card at the bottom, full width ---- */
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+  /* Phones: one pair per side, smaller, above the card; title plates dropped. */
+  .pt-stage::before, .pt-stage::after {
+    background-size: 0 0, 0 0, auto 40vh, auto 46vh;
+  }
+  .pt-stage::before { background-position: 0 0, 0 0, 22vw 14vh, -10vw 10vh; }
+  .pt-stage::after { background-position: 0 0, 0 0, right 22vw top 14vh, right -10vw top 10vh; }
+  .pt-layout { grid-template-columns: 1fr; }
+  .pt-card { grid-column: 1; }
+  .pt-brand::before { width: 44px; height: 44px; }
+  .pt-brand .pt-title { font-size: 18px; }
+  .pt-brand .pt-age { width: 120px; }
+  .pt-card { padding: 20px 18px 16px; }
+}

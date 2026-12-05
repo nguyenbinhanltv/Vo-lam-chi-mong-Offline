@@ -33,6 +33,9 @@ const clientPatches = require("./client-patches.cjs").createPatcher();
 // Monster speech tables: merged data/mobtalk.json (+ mobs.json without its talks), re-encrypted with
 // the client's resenc key (MOBTALK_EXTRA=0 or CLIENT_PATCHES=0 serves the originals). docs/MOBTALK.md.
 const mobtalk = require("./mobtalk.cjs").createMobtalk();
+// Theme for the portal and register page (server/public/portal-theme/, PORTAL_THEME=0 disables).
+const portalTheme = require("./portal-theme.cjs").createPortalTheme();
+const PORTAL_INDEX = path.join(WEB, "index.html");
 // Public origin of this request (behind nginx: Host + X-Forwarded-Proto). The client only
 // accepts absolute URLs for the portal and game page links.
 function publicOrigin(req) {
@@ -156,6 +159,12 @@ const server = http.createServer(async (req, res) => {
         "Referrer-Policy": "same-origin",
       });
       return res.end(fs.readFileSync(registerPage));
+    }
+    if (p.startsWith(portalTheme.prefix)) {
+      const asset = portalTheme.serve(p);
+      if (!asset) { res.writeHead(404); return res.end("Not found"); }
+      res.writeHead(200, { "Content-Type": asset.type, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
+      return res.end(asset.data);
     }
     if (p.startsWith("/api/") || p.startsWith("/lapi/")) {
       let raw = "";
@@ -284,8 +293,9 @@ const server = http.createServer(async (req, res) => {
     };
     let etag = generated ? generated.etag : null;
     if ([".html", ".js", ".css", ".json"].includes(ext)) {
-      let text = data
-        .toString()
+      let text = data.toString();
+      if (file === PORTAL_INDEX) text = portalTheme.injectPortal(text);
+      text = text
         .replaceAll("https://cdn-mct.tepaylink.vn/h5", "/cdn")
         .replaceAll("https://h5.mongchiton.vn", "")
         .replaceAll(REGISTER_LINK[0], REGISTER_LINK[1]);
