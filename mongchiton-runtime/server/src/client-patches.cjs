@@ -10,7 +10,8 @@
 // decoder call at the use site (`d(0x424)`) with a string literal. Recover a call's text with
 // `node server/scripts/decode-chunk.cjs <chunk.js>` (docs/CLIENT-CHUNKS.md).
 //
-// The current set only rewrites the copy of the quest gates this server removed: the gates
+// The current set rewrites the copy of the quest gates this server removed, and hides the two
+// event-bar buttons that lead to the publisher's launcher and top-up. The quest gates
 // themselves are server-driven and are opened in gameplay/unlocks.cjs and gameplay/weapon.cjs.
 // See docs/FEATURE-UNLOCKS.md.
 const crypto = require('crypto');
@@ -51,6 +52,16 @@ const PATCHES = Object.freeze([
     // "Đan điền: mở sau nhiệm vụ của Trưởng Lão ở Tương Dương;\nnâng cấp tầng để tăng thuộc tính."
     find: "'text':()=>b(0x2c83)",
     replace: "'text':()=>\"Đan điền: mở khi đạt cấp 65;\\nnâng cấp tầng để tăng thuộc tính.\"",
+  },
+  {
+    id: 'eventbar-hide-launcher-nap',
+    file: 'v/7c1bebf98598/css/eventbar.css',
+    // The event-bar buttons "Tải Launcher" (downloads the publisher's PC launcher) and "Nạp" (the
+    // publisher's TPoint top-up) both lead off-site to services this server does not run. main.js
+    // builds them as `.ev-tai-launcher` / `.ev-nap` and toggles them itself, so they are hidden in
+    // CSS with !important, which also beats any inline display main.js sets.
+    find: '.ev-tro-chien,.ev-cam-nang,.ev-tai-launcher,.ev-nap{',
+    replace: '.ev-tai-launcher,.ev-nap{display:none!important}.ev-tro-chien,.ev-cam-nang,.ev-tai-launcher,.ev-nap{',
   },
 ]);
 

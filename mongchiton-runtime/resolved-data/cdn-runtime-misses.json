@@ -1,6 +1,18 @@
 {
  "about": "CDN paths the running server did not find in the mirror (server/src/assets/miss-log.cjs). kind \"miss\" = answered 404, \"fetched\" = fetched on demand. Download with fetch-assets.cjs --from-misses.",
  "paths": {
+  "res/data/avatar/clothes/mid777842568.tse": {
+   "kind": "miss",
+   "count": 1,
+   "first": "2026-12-05T17:57:55.140Z",
+   "last": "2026-12-05T17:57:55.140Z"
+  },
+  "res/data/avatar/clothes/mid777843114.tse": {
+   "kind": "miss",
+   "count": 1,
+   "first": "2026-12-05T17:57:58.513Z",
+   "last": "2026-12-05T17:57:58.513Z"
+  },
   "res/data/avatar/effect/eid1.tse": {
    "kind": "miss",
    "count": 6,
@@ -27,9 +39,9 @@
   },
   "res/data/ico_big/ico3138.png": {
    "kind": "miss",
-   "count": 3,
+   "count": 4,
    "first": "2026-12-05T12:35:32.689Z",
-   "last": "2026-12-05T16:52:10.572Z"
+   "last": "2026-12-05T18:11:05.569Z"
   },
   "res/data/ico_big/ico3312.png": {
    "kind": "miss",
@@ -37,17 +49,23 @@
    "first": "2026-12-05T12:35:38.215Z",
    "last": "2026-12-05T16:52:10.467Z"
   },
+  "res/data/ico_big/ico3929.png": {
+   "kind": "miss",
+   "count": 1,
+   "first": "2026-12-05T18:11:13.538Z",
+   "last": "2026-12-05T18:11:13.538Z"
+  },
   "res/data/ico_big/ico4000.png": {
    "kind": "miss",
-   "count": 2,
+   "count": 3,
    "first": "2026-12-05T14:21:49.221Z",
-   "last": "2026-12-05T16:53:39.900Z"
+   "last": "2026-12-05T18:11:09.431Z"
   },
   "res/data/ico_big/ico4003.png": {
    "kind": "miss",
-   "count": 3,
+   "count": 4,
    "first": "2026-12-05T12:35:21.235Z",
-   "last": "2026-12-05T16:52:05.116Z"
+   "last": "2026-12-05T18:11:09.335Z"
   },
   "rese/1/38/0654c96dd78a34e9fc5c2ce82a7050.vres": {
    "kind": "fetched",
@@ -72,6 +90,18 @@
    "count": 1,
    "first": "2026-12-04T11:56:06.820Z",
    "last": "2026-12-04T11:56:06.820Z"
+  },
+  "rese/1/f1/2e9ac78103170aec1da3e8ec5a0e1c.vres": {
+   "kind": "miss",
+   "count": 1,
+   "first": "2026-12-05T17:57:58.457Z",
+   "last": "2026-12-05T17:57:58.457Z"
+  },
+  "rese/1/fb/14727f0d550767daa01df82868f4e4.vres": {
+   "kind": "miss",
+   "count": 1,
+   "first": "2026-12-05T17:57:55.078Z",
+   "last": "2026-12-05T17:57:55.078Z"
   },
   "v/7c1bebf98598/img/brand/dh-ma-dau.webp": {
    "kind": "fetched",
