@@ -3,15 +3,15 @@
  "paths": {
   "res/data/avatar/effect/eid1.tse": {
    "kind": "miss",
-   "count": 3,
+   "count": 6,
    "first": "2026-12-04T11:55:19.210Z",
-   "last": "2026-12-04T11:55:22.600Z"
+   "last": "2026-12-05T16:45:38.251Z"
   },
   "res/data/ico_big/ico2145.png": {
    "kind": "miss",
-   "count": 1,
+   "count": 2,
    "first": "2026-12-05T12:29:02.466Z",
-   "last": "2026-12-05T12:29:02.466Z"
+   "last": "2026-12-05T16:47:25.040Z"
   },
   "res/data/ico_big/ico2166.png": {
    "kind": "miss",
@@ -27,27 +27,27 @@
   },
   "res/data/ico_big/ico3138.png": {
    "kind": "miss",
-   "count": 1,
+   "count": 3,
    "first": "2026-12-05T12:35:32.689Z",
-   "last": "2026-12-05T12:35:32.689Z"
+   "last": "2026-12-05T16:52:10.572Z"
   },
   "res/data/ico_big/ico3312.png": {
    "kind": "miss",
-   "count": 2,
+   "count": 4,
    "first": "2026-12-05T12:35:38.215Z",
-   "last": "2026-12-05T14:21:47.778Z"
+   "last": "2026-12-05T16:52:10.467Z"
   },
   "res/data/ico_big/ico4000.png": {
    "kind": "miss",
-   "count": 1,
+   "count": 2,
    "first": "2026-12-05T14:21:49.221Z",
-   "last": "2026-12-05T14:21:49.221Z"
+   "last": "2026-12-05T16:53:39.900Z"
   },
   "res/data/ico_big/ico4003.png": {
    "kind": "miss",
-   "count": 1,
+   "count": 3,
    "first": "2026-12-05T12:35:21.235Z",
-   "last": "2026-12-05T12:35:21.235Z"
+   "last": "2026-12-05T16:52:05.116Z"
   },
   "rese/1/38/0654c96dd78a34e9fc5c2ce82a7050.vres": {
    "kind": "fetched",
@@ -57,9 +57,9 @@
   },
   "rese/1/70/cd76d8402a9219b087f6040176d64b.vres": {
    "kind": "miss",
-   "count": 3,
+   "count": 6,
    "first": "2026-12-04T11:55:19.123Z",
-   "last": "2026-12-04T11:55:22.524Z"
+   "last": "2026-12-05T16:45:38.190Z"
   },
   "rese/1/7e/9224294c6a2bae12f905be8031f2ab.vres": {
    "kind": "fetched",
@@ -78,6 +78,12 @@
    "count": 1,
    "first": "2026-12-04T11:51:09.293Z",
    "last": "2026-12-04T11:51:09.293Z"
+  },
+  "v/7c1bebf98598/img/brand/web-bg-mobile.avif": {
+   "kind": "fetched",
+   "count": 1,
+   "first": "2026-12-05T17:01:21.400Z",
+   "last": "2026-12-05T17:01:21.400Z"
   }
  }
 }
