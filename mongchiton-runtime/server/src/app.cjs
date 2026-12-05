@@ -398,7 +398,7 @@ const admin = require("./admin/http.cjs")({
       gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
       gameplay.arena, gameplay.huashan, gameplay.flying, gameplay.amulet, gameplay.feast, gameplay.luckycard,
       gameplay.doiPhai, gameplay.honHoan, gameplay.lucLong, gameplay.thienPhu, gameplay.yuanpan, gameplay.vanBao,
-      gameplay.welfare, gameplay.achievements]) m.login(ws);
+      gameplay.welfare, gameplay.gift, gameplay.doubleExp, gameplay.achievements]) m.login(ws);
     const look = w => { w.u32(r.id); appearance.write(w, r); };
     if (ws.entity) for (const peer of world.observers(ws.entity)) send(peer, 116, look);
     else send(ws, 116, look);
@@ -588,6 +588,8 @@ wss.on("connection", (ws) => {
           for (const m of [gameplay.doiPhai, gameplay.honHoan, gameplay.lucLong, gameplay.thienPhu, gameplay.yuanpan, gameplay.vanBao]) m.login(ws);
           gameplay.inventory.qualities(ws);              // S1442: item quality colours (docs/ITEM-ASSETS.md)
           gameplay.welfare.login(ws);                    // Phúc lợi: count the login day, push the Hint dots
+          gameplay.gift.login(ws);                       // Nhận quà: event-bar dot
+          gameplay.doubleExp.login(ws);                  // Giờ nhân đôi notice
           send(ws,116,w=>{w.u32(r.id);appearance.write(w,r)});
           continue;
         }

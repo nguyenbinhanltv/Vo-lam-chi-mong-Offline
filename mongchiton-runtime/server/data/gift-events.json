@@ -1,0 +1,20 @@
+{
+  "source": "LOCAL. The 'Nhận quà' panel protocol is decoded from the client (docs/PROTOCOL-NHAN-QUA.md), but the client ships no event table: every event, level threshold and reward below is a LOCAL rule. Item ids are real catalog ids (inventory.cjs itemDefinitions); rewards are small consumables on purpose.",
+  "events": [
+    {
+      "id": 1,
+      "name": "Quà Thăng Cấp",
+      "desc": "Đạt cấp tương ứng để nhận quà. Mỗi mốc chỉ nhận một lần cho mỗi nhân vật.",
+      "tiers": [
+        { "level": 10, "rewards": [{ "id": 30101, "count": 20 }, { "id": 30201, "count": 20 }, { "id": 2010, "count": 2 }] },
+        { "level": 20, "rewards": [{ "id": 30101, "count": 30 }, { "id": 30201, "count": 30 }, { "id": 2016, "count": 2 }] },
+        { "level": 30, "rewards": [{ "id": 2010, "count": 5 }, { "id": 2014, "count": 2 }] },
+        { "level": 40, "rewards": [{ "id": 2010, "count": 5 }, { "id": 9318, "count": 5 }] },
+        { "level": 50, "rewards": [{ "id": 2010, "count": 8 }, { "id": 9298, "count": 3 }] },
+        { "level": 60, "rewards": [{ "id": 2010, "count": 10 }, { "id": 9298, "count": 5 }, { "id": 2014, "count": 3 }] },
+        { "level": 70, "rewards": [{ "id": 2010, "count": 12 }, { "id": 9298, "count": 8 }] },
+        { "level": 80, "rewards": [{ "id": 2010, "count": 15 }, { "id": 9298, "count": 10 }, { "id": 9318, "count": 10 }] }
+      ]
+    }
+  ]
+}

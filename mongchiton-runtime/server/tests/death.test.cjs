@@ -84,3 +84,23 @@ test('a character saved dead wakes up alive in town on login', () => {
   death.login(alive);
   assert.equal(alive.scene, 20005);
 });
+
+test('inside a dungeon the instance dialog (S680) replaces the field prompt; C657 revives and S681 closes it', () => {
+  const sent = [], transfers = [];
+  const ws = { readyState: 1, role: { id: 7, level: 12, scene: 20198, x: 9, y: 40, combat: { hp: 500, mp: 50 }, inventory: { slots: [] } } };
+  const death = createDeath({
+    send: (peer, id, fn) => { const w = new Writer(); fn(w); sent.push({ id, body: w.bytes() }); },
+    world: { observers: () => [ws] }, stats: () => ({ hp: 900, mp: 300 }), save: () => {},
+    transfer: (peer, scene) => { transfers.push(scene); return true; }, landing: () => ({ x: 1, y: 1 }),
+    refresh: () => {}, notice: () => {}, schedule: () => 1, cancel: () => {}, dungeon: () => true,
+  });
+  death.died(ws, { id: 1, name: 'x' });
+  assert.equal(sent.some(p => p.id === 0x32d), false);
+  assert.deepEqual([...sent.find(p => p.id === 680).body], [30, 1]);
+  assert.equal(death.handle(ws, 657, Buffer.from([3])), true);
+  assert.equal(ws.role.combat.hp, 0, 'unknown choice ignored');
+  death.handle(ws, 657, Buffer.from([1]));
+  assert.equal(ws.role.combat.hp, 900);
+  assert.deepEqual([...sent.find(p => p.id === 681).body], [1]);
+  assert.deepEqual(transfers, []);
+});

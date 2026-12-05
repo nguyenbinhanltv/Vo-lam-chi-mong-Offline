@@ -131,3 +131,14 @@ test('sync drops quests the client still shows after an admin clear',()=>{
  ws.role.tasks={active:{},completed:{100:1}};packets.length=0;t.sync(ws);
  assert.deepEqual(packets.filter(p=>p.id===322).map(p=>parseUpdate(p.b)),[{id:100,state:3,counts:[0]}]);
 });
+
+test('LOCAL drop rules make the two drop-less collect quests completable',()=>{
+ const file=require('../data/task-drops-local.json');
+ assert.equal(file.source,'local');
+ const defs=new Map(create.loadCatalog().map(d=>[d.id,d]));
+ for(const rule of file.drops){
+  const goal=defs.get(rule.task)?.objectives.find(o=>o.kind===3&&o.id===rule.item);
+  assert.ok(goal,'quest '+rule.task+' collects '+rule.item);
+  assert.deepEqual(goal.drop.monsters,rule.monsters);
+ }
+});

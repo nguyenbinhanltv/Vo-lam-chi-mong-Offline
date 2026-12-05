@@ -204,7 +204,14 @@ test('leaving through the exit portal or logging out empties and removes the cop
   const a=h.player('A',{x:60,y:69});h.enter(a,boss);const key=a.place.key;
   const exit=scenes.get(20198).trans[0];
   a.role.x=exit.x;a.role.y=exit.y;h.world.move(a.entity,exit.x,exit.y);
-  h.game.handle(a,10051,body(w=>w.i16(exit.x).i16(exit.y)));h.game.instances.sweep();h.settle();
+  h.game.handle(a,10051,body(w=>w.i16(exit.x).i16(exit.y)));h.settle();
+  assert.equal(a.role.scene,20198,'the exit portal asks first (S 679)');
+  assert.match(h.last(a,679).b.subarray(6).toString(),/rời phó bản/);
+  // A confirm for some other spot is ignored and drops the question; stepping on the portal asks again.
+  h.game.handle(a,655,body(w=>w.i16(exit.x+20).i16(exit.y)));h.settle();assert.equal(a.role.scene,20198);
+  h.game.handle(a,655,body(w=>w.i16(exit.x).i16(exit.y)));h.settle();assert.equal(a.role.scene,20198,'no open question');
+  h.game.handle(a,10051,body(w=>w.i16(exit.x).i16(exit.y)));h.settle();
+  h.game.handle(a,655,body(w=>w.i16(exit.x).i16(exit.y)));h.game.instances.sweep();h.settle();
   assert.deepEqual([a.role.scene,a.role.x,a.role.y],[20002,60,69]);
   assert.equal(h.world.instances.has(key),false);assert.equal(h.game.instances.runs.size,0);
   // Disconnect inside: the copy is removed, the saved role wakes up at the entrance.
@@ -345,7 +352,11 @@ test('Tàng Kinh Các: every floor borrows verified Chiến Trường monsters, 
   assert.equal(h.last(b,678).b.at(-1),0,'b\'s first gate is closed');
   const exit=scenes.get(20231).trans.find(tr=>tr.target===20002);
   b.role.x=exit.x;b.role.y=exit.y;h.world.move(b.entity,exit.x,exit.y);
-  h.game.handle(b,654,body(w=>w.i16(exit.x).i16(exit.y)));h.game.instances.sweep();h.settle();
+  h.game.handle(b,654,body(w=>w.i16(exit.x).i16(exit.y)));h.settle();
+  // The exit portal asks first (S 679); nothing moves until the player confirms with C 655.
+  assert.equal(b.role.scene,20231,'the exit portal only asks');
+  const ask=h.last(b,679).b;assert.equal(ask.readInt16BE(0),exit.x);assert.equal(ask.readInt16BE(2),exit.y);
+  h.game.handle(b,655,body(w=>w.i16(exit.x).i16(exit.y)));h.game.instances.sweep();h.settle();
   assert.equal(b.role.scene,20002);assert.equal(b.place,null);
  }finally{h.close();}
 });

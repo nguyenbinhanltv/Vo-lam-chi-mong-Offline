@@ -12,6 +12,7 @@ const S_FEATURES = 1190;
 // The ids the client checks, from `Fc` (the guide), `Bi` (the Công pháp tabs) and `qd` (the event
 // bar) in main.js. Only the quest-gated ones are opened.
 const FEATURE = Object.freeze({
+  gift: 1, // event-bar "Nhận quà" button (any id <= 100; `Fc.gift` in the guide), served by gift.cjs
   cisha: 2002, // Thích Khách Mật Lệnh (guide step only; the system has its own state packet)
   chienhon: 2064, // Chiến hồn (guide step)
   dugu: 2070, // Công pháp → Độc Cô 9 Kiếm tab (level 62 stays)
@@ -21,7 +22,7 @@ const FEATURE = Object.freeze({
 });
 const OPEN = Object.freeze(Object.values(FEATURE));
 // Left closed on purpose: they are operator switches, not quest locks, and open UI for systems this
-// server does not implement (gift events 1..100, mount "Thần" buttons 105/107, rank 2099,
+// server does not implement (gift events 2..100, mount "Thần" buttons 105/107, rank 2099,
 // Tiền Trang 2221, Đoạn Chiến Thương 3004, Điểm danh 3005).
 
 module.exports = function ({ send, weapon }) {

@@ -63,6 +63,8 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       self(ws);resources(ws);save();
     },
   });
+  // Giờ nhân đôi kinh nghiệm (local schedule) + activity banner; docs/PROTOCOL-NHAN-DOI.md.
+  const doubleExp = require("./double-exp.cjs")({send});
   function killed(d,killer) {
     if(d.respawning)return;d.respawning=true;effects.clear(d.entity);
     broadcast(d,111,w=>w.u32(d.id).u32(killer));
@@ -72,11 +74,12 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         combo.kill(ws,d.id);
         tasks.event(ws,1,d.cfgId||d.id,d.entity.scene);
         mounts.gain(ws,require("../../data/mount-rules.json").killExp);
-        const gainedExp = d.exp * itemBuffRules.expMultiplier(ws.role);
+        const x2 = doubleExp.multiplier();
+        const gainedExp = d.exp * itemBuffRules.expMultiplier(ws.role) * x2;
         const levels = reward(ws.role, gainedExp, d.copper);
         if (levels) { ws.role.combat.hp = stats(ws.role).hp; ws.role.combat.mp = stats(ws.role).mp; state(ws); }
         sheet(ws); self(ws);
-        notice(ws, `Hạ ${d.name}: +${gainedExp} EXP, +${d.copper} đồng.${levels ? ` Đạt cấp ${ws.role.level}, +${levels * 5} điểm tiềm năng!` : ""}`);
+        notice(ws, `Hạ ${d.name}: +${gainedExp} EXP${x2 > 1 ? ` (giờ nhân đôi x${x2})` : ""}, +${d.copper} đồng.${levels ? ` Đạt cấp ${ws.role.level}, +${levels * 5} điểm tiềm năng!` : ""}`);
         drops.killed(ws, d);
         save();
       }
@@ -109,6 +112,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   });
   const death = require("./death.cjs")({send,world,stats,save,landing,notice,
     transfer:(ws,scene)=>transfer?.(ws,scene),stay:ws=>arena.inArena(ws)||duel.inDuel(ws),
+    dungeon:ws=>!!ws.place?.run,
     refresh:(ws,bag)=>{self(ws);sheet(ws);resources(ws);if(bag)inventory.snapshot(ws);}});
   const guild = require("./guild.cjs")({send,clients,roles,save,changed:ws=>{self(ws);inventory.snapshot(ws);}});
   // Solo play: offline consent, stand-ins and arena bots. Every rule is in data/solo-rules.json (LOCAL).
@@ -248,6 +252,9 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // Phúc lợi (điểm danh / quà online / giftcode), read out of the client; see docs/PROTOCOL-WELFARE.md.
   const welfare = require("./welfare.cjs")({send,save,roles,grant:(r,id,n)=>inventory.grant(r,id,n),
     onChange:ws=>{sheet(ws);self(ws);inventory.snapshot(ws);inventory.wallet(ws);}});
+  // Nhận quà (event-bar "Nhận quà" panel, level gifts), read out of the client; docs/PROTOCOL-NHAN-QUA.md.
+  const gift = require("./gift.cjs")({send,save,grant:(r,id,n)=>inventory.grant(r,id,n),
+    onChange:ws=>{inventory.snapshot(ws);}});
   // Thành tựu (achievement half of the unified "Thành tựu và danh hiệu" panel). Owns the shared
   // Catalog(570->580)/Info(571->581) packets plus Claim/Search/Compare; see docs/PROTOCOL-THANH-TUU.md.
   const achievements = require("./achievements.cjs")({send,roles,clients,save,
@@ -614,6 +621,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if (biguan.handle(ws, id, b)) return true;
     if (voice.handle(ws, id, b)) return true;
     if (welfare.handle(ws, id, b)) return true;
+    if (gift.handle(ws, id, b)) return true;
     if (achievements.handle(ws, id, b)) return true;
     if (inventory.handle(ws, id, b)) return true;
     if (auto.handle(ws, id, b)) return true;
@@ -805,6 +813,8 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     social.tick(ws);
     unlocks.tick(ws);
     combo.tick(ws);
+    doubleExp.tick(ws);                           // Giờ nhân đôi: notice + banner on phase change
+    gift.tick(ws);                                // Nhận quà: refresh the event-bar dot on level-up
     welfare.tick(ws);                             // quà online: accrue online time, auto-grant tiers
     achievements.tick(ws);                        // Thành tựu: accrue online time, detect new completions
     questSpawns.tick(ws);                          // spawn/clean quest monsters absent from the scene
@@ -859,6 +869,8 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     equipUpgrade,
     biguan, voice,
     welfare,
+    gift,
+    doubleExp,
     achievements,
     questSpawns,
   };

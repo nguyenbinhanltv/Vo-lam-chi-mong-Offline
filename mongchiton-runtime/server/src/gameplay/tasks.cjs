@@ -98,11 +98,22 @@ function validate(defs){
 // does not validate, repeats an id, or whose premise is missing is dropped, and so is its chain.
 function loadCatalog(layer=require('./volamcm-layer.cjs').read('tasks.json')){
  const base=fs.existsSync(catalogFile)?JSON.parse(fs.readFileSync(catalogFile)):[];
- if(!Array.isArray(layer))return base;
+ if(!Array.isArray(layer))return applyLocalDrops(base);
  const ids=new Set(base.map(d=>d.id));
  let extra=layer.filter(d=>{try{validate([{...d,premise:0}]);}catch{return false;}return !ids.has(d.id)&&(ids.add(d.id),true);});
  for(let n=-1;n!==extra.length;){n=extra.length;const have=new Set([...base,...extra].map(d=>d.id));extra=extra.filter(d=>!d.premise||have.has(d.premise));}
- return [...base,...extra];
+ return applyLocalDrops([...base,...extra]);
+}
+// server/data/task-drops-local.json: local "drop" rules for publisher kind-3 objectives that no captured
+// data lets the player obtain. Never overrides an objective that already has a drop.
+const localDropsFile=path.join(__dirname,'../../data/task-drops-local.json');
+function applyLocalDrops(list,rules=fs.existsSync(localDropsFile)?JSON.parse(fs.readFileSync(localDropsFile)).drops:[]){
+ const byTask=new Map(list.map(d=>[d.id,d]));
+ for(const r of rules||[]){
+  const v=byTask.get(r.task)?.objectives?.find(o=>o.kind===3&&o.id===r.item);
+  if(v&&!v.drop)v.drop={monsters:[...r.monsters],chance:r.chance??1};
+ }
+ return list;
 }
 function midnight(t){const d=new Date(t);d.setHours(0,0,0,0);return d.getTime();}
 module.exports=function({send,save,scenes,reward,onChange,inventory,definitions,now=Date.now,random=Math.random}){

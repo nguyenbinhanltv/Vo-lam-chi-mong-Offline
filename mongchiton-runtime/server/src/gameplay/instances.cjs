@@ -4,6 +4,8 @@
 //   C651 Enter   i32 npcId, i32 mapId, u8 mode (1 thường, 3 Phó Bản Lệnh), u8 muc
 //   C652 Reply   i32 askId, u8 1 đồng ý / 2 từ chối
 //   C654 Portal  i16 x, i16 y   (sent by the client next to a port announced in S678 without flag 2)
+//   C655 Confirm i16 x, i16 y   the "Đồng ý" answer to S679 (the client sends nothing for x = y = 0)
+//   S679 Confirm i16 x, i16 y, str text   asks before an exit port takes the player out of the copy
 //   S670 List    i32 npcId, u8 n × {i32 id, i32 mapId, str name, str tag, u32 tagColor, u16 levelMin,
 //                u16 levelMax, u8 team, u8 rewardGrade, u16 entered, u16 max, u8 lenh, u8 flags
 //                (1 vào được, 2 đã mở), str openTime, str des, u8 n × {i32 id, i32 count, str name}}
@@ -18,8 +20,8 @@
 // The protocol scene id never changes; each copy is a world place key `<scene>#<run>` (world.cjs).
 // Catalog and every number in it: server/data/instances.json (local rules are marked there).
 const catalog = require('../../data/instances.json');
-const OP = { list: 650, enter: 651, reply: 652, portal: 654, talk: 300, portalCore: 10051, travel: 2041 };
-const S = { menu: 320, list: 670, ask: 671, status: 672, countdown: 673, fail: 674, state: 675, ports: 678, notice: 112 };
+const OP = { list: 650, enter: 651, reply: 652, portal: 654, confirm: 655, talk: 300, portalCore: 10051, travel: 2041 };
+const S = { confirm: 679, menu: 320, list: 670, ask: 671, status: 672, countdown: 673, fail: 674, state: 675, ports: 678, notice: 112 };
 const MODE_LENH = 3, GUARDS = new Set([2456, 2457]);
 
 module.exports = function instances({ send, clients, save, world, scenes, collision, team = () => null,
@@ -333,7 +335,17 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     const last = ws.place.floor >= run.def.floors.length - 1, next = last ? null : nextAt(run.def, ws.place.floor);
     if (next && near({ x, y }, next.x, next.y, 1) && near(r, next.x, next.y, 1)) return advance(ws, run);
     const exit = exits(run.def, r.scene).find(t => near({ x, y }, t.x, t.y, 1) && near(r, t.x, t.y, 1));
-    if (exit) leave(ws, true, 'Đã rời phó bản.');
+    if (!exit) return;
+    // Leaving ends the run for this player, so ask first (S679); C655 carries the answer.
+    ws.exitAsk = { x: exit.x, y: exit.y, run: run.id };
+    send(ws, S.confirm, w => w.i16(exit.x).i16(exit.y).str(`Bạn muốn rời phó bản ${run.def.name}?`));
+  }
+  function confirm(ws, x, y) {
+    const ask = ws.exitAsk, r = ws.role;
+    ws.exitAsk = null;
+    if (!ask || ask.x !== x || ask.y !== y || ask.run !== ws.place.run) return;
+    if (!near(r, x, y, 2)) { notice(ws, 'Hãy đứng gần cổng để rời phó bản.'); return; }
+    leave(ws, true, 'Đã rời phó bản.');
   }
   function complete(run) {
     run.done = true; run.closeAt = now() + data.closeAfterClearSecs * 1000;
@@ -413,6 +425,7 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     if (id === OP.reply) { reply(ws, b.readInt32BE(0), b[4] === 1); return true; }
     const here = ws.place && ws.place.scene === r.scene;
     if (id === OP.portal || (id === OP.portalCore && here)) { if (here) portal(ws, b.readInt16BE(0), b.readInt16BE(2)); return true; }
+    if (id === OP.confirm) { if (here) confirm(ws, b.readInt16BE(0), b.readInt16BE(2)); return true; }
     if (id === OP.travel && floorScenes.has(b.readInt32BE(0))) { notice(ws, 'Hãy vào phó bản qua Truyền Tống ở Tương Dương.'); return true; }
     return false;
   }

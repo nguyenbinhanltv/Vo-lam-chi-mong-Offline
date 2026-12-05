@@ -38,7 +38,8 @@ without quest gates (their `PROTOCOL-*.md` files say so).
 
 | id | what it shows | state |
 |---|---|---|
-| 1..100 | "Nhận quà" gift-event button (`XIANSHI_MAX`), guide `nhan-qua` | closed: no gift-event system |
+| 1 | "Nhận quà" gift-event button (`XIANSHI_MAX`), guide `nhan-qua` | **open**: backed by `gift.cjs` ([PROTOCOL-NHAN-QUA.md](PROTOCOL-NHAN-QUA.md)) |
+| 2..100 | further gift-event ids | closed: no event behind them |
 | 105 (`0x69`), 107 (`0x6b`) | mount upgrade "Thần" buttons | closed: operator/VIP switch, not a quest |
 | 2002 | Thích Khách guide step | **open** |
 | 2064 | Chiến hồn guide step | **open** |

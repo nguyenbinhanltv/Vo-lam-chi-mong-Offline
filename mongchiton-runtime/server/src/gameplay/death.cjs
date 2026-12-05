@@ -4,6 +4,10 @@
 //     revive UI's item icon and the "Về thành" button label; the revive choice itself is the same.
 //   C801 (0x321) choice: u8 0 = revive here, 1 = return to town
 //   S115 EntityRevive: u32 id, i16 x, i16 y, i32 hp
+// Inside a dungeon copy the client's `instance` module has its own dialog (main.js `sb`, opcodes `bo`/`qo`):
+//   S680 Death     u8 secs, u8 free        ("Hồi sinh" / "Về thành", same rose rule as the field)
+//   C657 Revive    u8 1 = hồi sinh tại chỗ, 2 = về thành
+//   S681 Reviving  u8 1                    closes the dialog once the choice went through
 // Local rules (no captured table): reviving here is free below level 30 and otherwise costs one Hoa Hồng
 // (items 1201-1206, the range the client counts). After AUTO_TOWN_SECS the player is revived in town.
 const ROSES = [1201, 1202, 1203, 1204, 1205, 1206];
@@ -12,7 +16,7 @@ const FREE_LEVEL = 30, AUTO_TOWN_SECS = 30, TOWN = 20002; // Tương Dương
 // `stay(ws)`: the player is inside an activity (a live arena match) that must not send them to town,
 // so any choice, and the countdown, revives them in place for free.
 module.exports = ({ send, world, stats, save, transfer, landing, refresh, notice, schedule = setTimeout, cancel = clearTimeout,
-  stay = () => false }) => {
+  stay = () => false, dungeon = () => false }) => {
   const timers = new Map();
   const dead = ws => !!ws.role && (ws.role.combat?.hp ?? 1) <= 0;
   const bagRoses = r => (r.inventory?.slots || []).filter(it => it.slot >= 100 && ROSES.includes(it.id));
@@ -39,6 +43,12 @@ module.exports = ({ send, world, stats, save, transfer, landing, refresh, notice
   }
   function prompt(ws, killer = {}, mode = 0) {
     const r = ws.role;
+    if (dungeon(ws)) {
+      ws.dungeonRevive = true;
+      send(ws, 680, w => w.u8(AUTO_TOWN_SECS).u8(r.level < FREE_LEVEL ? 1 : 0));
+      arm(ws);
+      return;
+    }
     send(ws, 0x32d, w => w.u8(0).u32(killer.id || 0).str(String(killer.name || '')).u8(AUTO_TOWN_SECS)
       .u16(Math.min(65535, roses(r))).u8(r.level < FREE_LEVEL ? 1 : 0).u8(mode));
     arm(ws);
@@ -51,6 +61,7 @@ module.exports = ({ send, world, stats, save, transfer, landing, refresh, notice
     if (!peers.includes(ws)) peers.push(ws);
     for (const peer of peers) send(peer, 115, w => w.u32(r.id).i16(r.x).i16(r.y).i32(r.combat.hp));
   }
+  function closeDialog(ws) { if (ws.dungeonRevive) { ws.dungeonRevive = false; send(ws, 681, w => w.u8(1)); } }
   // `free`: an activity (the arena) stands the player up in place without the rose.
   function revive(ws, mode, free = false) {
     const r = ws.role;
@@ -58,10 +69,10 @@ module.exports = ({ send, world, stats, save, transfer, landing, refresh, notice
     if (mode === 0) {
       const paid = !free && r.level >= FREE_LEVEL;
       if (paid && !takeRose(r)) { notice(ws, 'Cần Hoa Hồng Đỏ để hồi sinh tại chỗ. Hãy chọn Về thành.'); prompt(ws); return false; }
-      stop(ws); restore(r); announce(ws); refresh(ws, paid); save();
+      stop(ws); closeDialog(ws); restore(r); announce(ws); refresh(ws, paid); save();
       return true;
     }
-    stop(ws); restore(r); announce(ws);
+    stop(ws); closeDialog(ws); restore(r); announce(ws);
     // Town revive moves the player to Tương Dương; if a transfer is impossible right now, stay revived in place.
     if (r.scene !== TOWN || !ws.entity) transfer(ws, TOWN);
     refresh(ws, false); save();
@@ -75,6 +86,7 @@ module.exports = ({ send, world, stats, save, transfer, landing, refresh, notice
     if (point) Object.assign(r, { scene: TOWN, x: point.x, y: point.y });
   }
   function handle(ws, id, b) {
+    if (id === 657) { if (dead(ws) && (b[0] === 1 || b[0] === 2)) revive(ws, b[0] === 1 ? 0 : 1); return true; }
     if (id !== 0x321) return false;
     if (dead(ws)) stay(ws) ? revive(ws, 0, true) : revive(ws, b[0] === 0 ? 0 : 1);
     return true;

@@ -27,6 +27,8 @@ by its scene id. Monsters inside a dungeon do not respawn.
 | 651 | Enter | `i32 npcId, i32 mapId, u8 mode, u8 muc` | request entry (`mapId` = chain's first floor; `mode` 1 thường / 3 Phó Bản Lệnh) |
 | 652 | Reply | `i32 askId, u8` | party vote: 1 đồng ý / 2 từ chối |
 | 654 | Portal | `i16 x, i16 y` | step onto a port announced in S678 (also accepted on core portal op 10051 while inside) |
+| 655 | Confirm | `i16 x, i16 y` | "Có" on the S679 leave question; the server checks the open question and that the player still stands within 2 tiles |
+| 657 | Revive | `u8` | answer to S680: 1 hồi sinh tại chỗ, 2 về thành (handled by `death.cjs`) |
 
 ## Server → client (`bo`)
 
@@ -39,6 +41,9 @@ by its scene id. Monsters inside a dungeon do not respawn.
 | 674 | Fail | `str reason` |
 | 675 | State (HUD) | `i32 id (0 = rời phó bản), str name, i32 elapsedMs, i32 lifeMs, u8 flags (1 dừng giờ, 4 đếm BOSS), u16 round, u16 rounds, i32 killed, i32 total, str goal, str hint` |
 | 678 | Ports | `i32 sceneId, u8 n ×{ i32 id, i16 x, i16 y, str name, u8 flags (1 mở, 2 không tự vào) }` |
+| 679 | Confirm | `i16 x, i16 y, str text`: the client shows a yes/no dialog and answers C655 with the same point |
+| 680 | Revive | `u8 seconds, u8 free`: the dungeon death dialog, sent by `death.cjs` instead of the field prompt S813 |
+| 681 | Close | `u8 1`: closes the S680 dialog after a revive |
 
 ## Flow
 
@@ -52,7 +57,9 @@ by its scene id. Monsters inside a dungeon do not respawn.
    on a floor opens its gate. Every catalogued floor has monsters: verified ones, or monsters borrowed
    from another floor (see [Borrowed floors](#borrowed-floors-local)). Only a floor that still ends up
    with none (terrain missing, no placeable ground) is clear on arrival, as a fallback.
-4. `C654` on the open next-floor gate ports to the next floor; `C654` on the Tương Dương exit leaves.
+4. `C654` on the open next-floor gate ports to the next floor at once. `C654` on the Tương Dương exit
+   only asks (`S679` "Bạn muốn rời phó bản …?"); the player leaves on `C655`. Dying inside shows the
+   instance dialog `S680` (revive here or go to town, `C657`), closed by `S681`.
    Clearing the final floor finishes the run: rewards are granted and the copy closes after
    `closeAfterClearSecs`. The timer, a disconnect, or leaving by another route (town revive, travel,
    admin) also tear the copy down; a role saved on a dungeon floor wakes up back at the entrance.

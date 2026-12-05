@@ -1,0 +1,9 @@
+{
+  "source": "LOCAL. The 'Giờ nhân đôi kinh nghiệm' notice (S 974) and the activity banner (S 972) are decoded from the client (docs/PROTOCOL-NHAN-DOI.md); the client ships no schedule, so the hours and the multiplier below are a LOCAL rule. Hours are server-local, whole hours, `to` exclusive.",
+  "multiplier": 2,
+  "announceBeforeMinutes": 60,
+  "windows": [
+    { "from": 12, "to": 13 },
+    { "from": 20, "to": 22 }
+  ]
+}

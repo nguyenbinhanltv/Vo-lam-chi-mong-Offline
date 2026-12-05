@@ -1,0 +1,8 @@
+{
+  "source": "local",
+  "note": "Kind-3 objectives of publisher quests whose item has no drop anywhere in the captured data (resolved-data/publisher/quest-drops.json), so the quest could never be handed in. The monster is the quest's own target or the one placed at the objective in resolved-data/volamcm/monster-points.json; the rule itself is a local decision, not an original table. Applied by gameplay/tasks.cjs loadCatalog() only where the objective has no drop yet.",
+  "drops": [
+    { "task": 17843, "item": 20025, "monsters": [1800], "chance": 1, "why": "Hàn Ngọc Sàng: kill objective is Cơ Quan Hung Thú (1800) in Cổ Mộ Thất" },
+    { "task": 16227, "item": 20213, "monsters": [1700], "chance": 1, "why": "Bảo Lam Quán: Thích Khách Giang Hồ (1700) stands at the objective in Chung Nam Sơn 1 (volamcm monster-points 20013, 26,39)" }
+  ]
+}
