@@ -525,6 +525,13 @@ test('admin HTTP: auth, loopback only, edits persist, online player refreshed or
     // The page's own header, with an ingress basic-auth Authorization beside it.
     assert.equal((await admin('me', null, { authorization: 'Basic dXNlcjpwYXNz', 'x-vlcm-admin-token': TOKEN })).status, 200);
     assert.equal((await admin('me', null, { authorization: 'Basic dXNlcjpwYXNz', 'x-vlcm-admin-token': 'wrong-token-wrong-token' })).status, 401);
+    // Raw paths a proxy would not match as /admin-api but URL parsing normalizes into it are refused.
+    const raw = target => new Promise((resolve, reject) => {
+      const s = require('node:net').connect(port, '127.0.0.1', () => s.end(`GET ${target} HTTP/1.1\r\nHost: 127.0.0.1\r\nX-VLCM-Admin: 1\r\nX-VLCM-Admin-Token: ${TOKEN}\r\nConnection: close\r\n\r\n`));
+      let out = ''; s.on('data', d => { out += d; }); s.on('end', () => resolve(Number(out.split(' ')[1]))); s.on('error', reject);
+    });
+    assert.equal(await raw('/admin-api/me'), 200);
+    for (const target of ['/x\\..\\admin-api/me', '/x/../admin-api/me', '/x/%2e%2e/admin-api/me', '/admin-api/./me', '/admin-api\\me']) assert.equal(await raw(target), 400, target);
     assert.equal((await admin('me')).body.open, false);
     const catalog = (await admin('catalog')).body;
     assert.ok(catalog.items.length > 50 && catalog.skills.length && catalog.mounts.length && catalog.scenes.length);
