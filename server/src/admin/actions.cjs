@@ -23,6 +23,7 @@ const vanBaoState = require('../gameplay/van-bao.cjs');
 // Mirrored-build features read out of this client's chunks.
 const biguanState = require('../gameplay/biguan.cjs');
 const voiceState = require('../gameplay/voice.cjs');
+const weaponState = require('../gameplay/weapon.cjs');
 const partyChangeRules = require('../../data/party-change.json');
 const kungfuTable = require('../../../resolved-data/client-data/kungfu.json');
 const itemBuffRules = require('../gameplay/item-buffs.cjs');
@@ -875,8 +876,50 @@ function voice(r, b) {
   return `Chặn thoại: ${v.muted.length} người. Dùng { clearMutes: true } để xóa.`;
 }
 
+// Test presets: one click sets a character up to try one feature. Each raises the level to the
+// feature's own gate (never lowers it), makes bag room, and adds one stack of every item that feature's
+// server module consumes, with ids read from those modules rather than listed by hand. Feature unlocks
+// need nothing: unlocks.cjs already opens every quest-gated feature for everyone. There is no "go to the
+// NPC" step, because no data here ties a feature to its NPC; use "Dịch chuyển" for the map.
+const TEST_PRESETS = [
+  { key: 'cong-phap', name: 'Công pháp (Dịch Cân Kinh, Độc Cô, Giáng Long)', level: 70,
+    items: () => duguState.items.map(d => d.id), note: 'tab Công pháp mở từ cấp 61/62/70' },
+  { key: 'binh-khi', name: 'Binh khí (Ám khí, Cung, Ống Tiêu)', level: weaponState.NEED_LEVEL.xiao,
+    items: () => Object.values(weaponState.ITEM), note: `ám khí cấp ${weaponState.NEED_LEVEL.hidden}, cung ${weaponState.NEED_LEVEL.bow}, ống tiêu ${weaponState.NEED_LEVEL.xiao}` },
+  { key: 'ren-trang-bi', name: 'Rèn trang bị', level: 0, gear: 'vip',
+    items: () => [1002, 1004, 9109], note: 'mặc bộ Chí Tôn nếu chưa mặc gì, kèm đá cường hóa/tẩy luyện của equip-upgrade.cjs' },
+  { key: 'kinh-mach', name: 'Kinh mạch', level: 0, zhenqi: true,
+    items: () => [...meridianCfg.items.map(i => i.id), meridianCfg.itemLuck, meridianCfg.itemLuckDragon, meridianCfg.itemLongChau, meridianCfg.itemHoThe],
+    note: 'đầy chân khí và nguyên liệu mà meridian.cjs tiêu hao' },
+  { key: 'thu-cuoi', name: 'Thú cưỡi', level: 0, mount: true,
+    items: () => [...Object.values(growth.rules.materials), growth.rules.advanceCharm, growth.rules.luckyItem, growth.rules.spiritCraftItem],
+    note: 'thêm một thú nếu chuồng trống, kèm nguyên liệu nuôi của mount-growth' },
+  { key: 'bang-hoi', name: 'Lập bang hội', level: 30, copper: 1_000_000,
+    items: () => [1209], note: 'đủ điều kiện lập bang trong game: cấp 30, 1.000.000 đồng, Bang Chủ Lệnh' },
+];
+const presetByKey = new Map(TEST_PRESETS.map(p => [p.key, p]));
+function testPreset(r, b, ctx) {
+  const p = presetByKey.get(String(b.preset ?? ''));
+  if (!p) throw new AdminError('Không có gói test này.');
+  const done = [];
+  if (p.level && (r.level || 1) < p.level) { basic(r, { level: p.level }, ctx); done.push(`cấp → ${p.level}`); }
+  if (p.copper && (r.copper || 0) < p.copper) { r.copper = p.copper; done.push(`đồng → ${p.copper.toLocaleString('vi-VN')}`); }
+  if (p.zhenqi && r.zhenqi.now < r.zhenqi.max) { r.zhenqi.now = r.zhenqi.max; done.push('đầy chân khí'); }
+  if (p.gear && !r.inventory.slots.some(it => it.slot < CHAR_SLOTS)) { charGear(r, { set: p.gear }); done.push('mặc bộ Chí Tôn'); }
+  if (p.mount && !r.mounts.list.length) { addMount(r, { horseId: Number(Object.keys(mountModels)[0]), max: false }); done.push('thêm một thú cưỡi'); }
+  const defs = [...new Set(p.items())].map(id => itemById.get(id)).filter(Boolean);
+  // Room first: grow the bag (up to its maximum) so the stacks fit.
+  while (room(r) < defs.length && r.inventory.pages < MAX_PAGES) r.inventory.pages++;
+  const given = defs.filter(d => ctx.grant(r, d.id, Math.min(d.stack || 99, 999)));
+  if (given.length) done.push(`${given.length} loại vật phẩm`);
+  if (given.length < defs.length) done.push(`túi hết chỗ cho ${defs.length - given.length} loại`);
+  if (!done.length) throw new AdminError('Nhân vật đã sẵn sàng cho gói test này, không có gì để thêm.');
+  return `Gói test ${p.name}: ${done.join(', ')}.`;
+}
+
 const ACTIONS = {
   basic: { run: basic, live: true },
+  'test-preset': { run: testPreset, live: true },
   biguan: { run: biguan, live: true },
   voice: { run: voice, live: true },
   sect: { run: sect, live: true },
@@ -917,7 +960,73 @@ const ACTIONS = {
   welfare: { run: welfare, live: true },
 };
 
+// Undo ("Hoàn tác"). For a safe edit, the audit row keeps the exact before and after of every field and
+// inventory slot it touched (undoRecord). UNDO puts the before back, but only while the role still holds
+// the after, so an undo never overwrites a later change by the player or another admin. UNDO is not in
+// ACTIONS on purpose: its body comes from the audit log, never from a request.
+const UNDOABLE = new Set(['basic', 'item-add', 'item-remove']);
+const UNDO_WINDOW_MS = 10 * 60 * 1000;
+const UNDO_FIELDS = {
+  level: ['cấp', r => r.level || 1, (r, v) => { r.level = v; }],
+  exp: ['EXP', r => r.exp || 0, (r, v) => { r.exp = v; }],
+  free: ['điểm tiềm năng', r => r.free || 0, (r, v) => { r.free = v; }],
+  points: ['điểm đã phân bổ', r => [...(r.points || [0, 0, 0, 0])], (r, v) => { r.points = [...v]; }],
+  copper: ['đồng', r => r.copper || 0, (r, v) => { r.copper = v; }],
+  gold: ['TPoint', r => r.wallet?.gold || 0, (r, v) => { r.wallet.gold = v; }],
+  locked: ['TPoint khóa', r => r.wallet?.locked || 0, (r, v) => { r.wallet.locked = v; }],
+  zhenqi: ['chân khí', r => r.zhenqi?.now || 0, (r, v) => { r.zhenqi.now = v; }],
+  pages: ['số trang túi', r => r.inventory?.pages || 1, (r, v) => { r.inventory.pages = v; }],
+};
+const same = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+function undoCapture(r) {
+  return {
+    name: r.name,
+    fields: Object.fromEntries(Object.entries(UNDO_FIELDS).map(([k, [, get]]) => [k, get(r)])),
+    slots: new Map(r.inventory.slots.map(it => [it.slot, JSON.stringify(it)])),
+  };
+}
+// { fields: { key: [before, after] }, slots: [[slot, before|null, after|null]] }, or null when the edit
+// changed nothing undoable or renamed the character (a rename re-logs the player; it is not "safe").
+function undoRecord(before, r) {
+  if (r.name !== before.name) return null;
+  const after = undoCapture(r), fields = {}, slots = [];
+  for (const k of Object.keys(UNDO_FIELDS)) if (!same(before.fields[k], after.fields[k])) fields[k] = [before.fields[k], after.fields[k]];
+  for (const slot of new Set([...before.slots.keys(), ...after.slots.keys()])) {
+    const a = before.slots.get(slot) ?? null, b = after.slots.get(slot) ?? null;
+    if (a !== b) slots.push([slot, a && JSON.parse(a), b && JSON.parse(b)]);
+  }
+  return Object.keys(fields).length || slots.length ? { fields, slots } : null;
+}
+function undo(r, { revert }) {
+  if (!revert || typeof revert !== 'object') throw new AdminError('Bản ghi này không có dữ liệu để hoàn tác.');
+  const fields = Object.entries(revert.fields || {}), slots = Array.isArray(revert.slots) ? revert.slots : [];
+  for (const [k, [, after]] of fields) {
+    const f = UNDO_FIELDS[k];
+    if (!f) throw new AdminError('Bản ghi hoàn tác không hợp lệ.');
+    if (!same(f[1](r), after)) throw new AdminError(`Không hoàn tác được: ${f[0]} đã thay đổi sau thao tác này.`);
+  }
+  const at = slot => r.inventory.slots.find(it => it.slot === slot) ?? null;
+  for (const [slot, , after] of slots)
+    if (!same(at(slot), after)) throw new AdminError(`Không hoàn tác được: ô ${slot >= 100 ? `túi ${slot - 99}` : slot} đã thay đổi sau thao tác này.`);
+  // Restoring fewer bag pages must not strand an item past the last page.
+  if (revert.fields?.pages) {
+    const pages = revert.fields.pages[0];
+    const occupied = new Set(r.inventory.slots.map(it => it.slot));
+    for (const [slot, before] of slots) { if (before) occupied.add(slot); else occupied.delete(slot); }
+    if (100 + pages * 30 <= Math.max(99, ...occupied)) throw new AdminError('Không hoàn tác được: túi đang có vật phẩm ở các trang sẽ bị thu lại.');
+  }
+  for (const [slot, before] of slots) {
+    r.inventory.slots = r.inventory.slots.filter(it => it.slot !== slot);
+    if (before) r.inventory.slots.push(JSON.parse(JSON.stringify(before)));
+  }
+  for (const [k, [before]] of fields) UNDO_FIELDS[k][2](r, before);
+  const what = [...fields.map(([k]) => UNDO_FIELDS[k][0]), ...(slots.length ? [`${slots.length} ô vật phẩm`] : [])];
+  return `Đã hoàn tác: ${what.join(', ')} trở về như trước.`;
+}
+const UNDO = { run: undo, live: true };
+
 module.exports = {
+  UNDO, UNDOABLE, UNDO_WINDOW_MS, undoCapture, undoRecord,
   ACTIONS, AdminError, int, MONEY_MAX, MAX_COUNT, TRAINING_STANCES, upgradeItems, kungfuSummary, amuletSummary,
-  POINT_NAMES, HEAD_MIN, HEAD_MAX, GUILD_RANKS, taskDefinitions, gearSets,
+  POINT_NAMES, HEAD_MIN, HEAD_MAX, GUILD_RANKS, taskDefinitions, gearSets, TEST_PRESETS,
 };

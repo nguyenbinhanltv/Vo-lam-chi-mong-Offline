@@ -142,6 +142,10 @@ async function session(account) {
   await sessions.set(token, account);
   return token;
 }
+// The /healthz body, shared with the admin overview so both show the same numbers.
+function healthz() {
+  return { body: { ...health(clients.size, draining), storage: { database: sqlStore ? "mysql" : "json", sessions: process.env.REDIS_URL ? "redis" : "memory" }, instances: world.instances.size, persistence: { dirtyRevision: checkpoint.revision, savedRevision: checkpoint.saved, error: checkpoint.lastError } }, status: draining || checkpoint.lastError ? 503 : 200 };
+}
 const server = http.createServer(async (req, res) => {
   try {
     let u = new URL(req.url, "http://localhost"),
@@ -150,7 +154,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(o));
     }
-    if (p === "/healthz") return json({ ...health(clients.size, draining), storage: { database: sqlStore ? "mysql" : "json", sessions: process.env.REDIS_URL ? "redis" : "memory" }, instances: world.instances.size, persistence: { dirtyRevision: checkpoint.revision, savedRevision: checkpoint.saved, error: checkpoint.lastError } }, draining || checkpoint.lastError ? 503 : 200);
+    if (p === "/healthz") { const h = healthz(); return json(h.body, h.status); }
     if (draining) return json({ ok: false, error: "unavailable" }, 503);
     if (await admin.handle(req, res, p, clientIp(req))) return;
     if (p.endsWith("vlcm.client.json"))
@@ -423,6 +427,8 @@ let accounts;
 const admin = require("./admin/http.cjs")({
   token: config.adminToken, allowRemote: config.adminRemote, local: config.adminLocal,
   roles: () => db.roles, save, flush: () => checkpoint.flush(), scenes, bugReports: () => gameplay.bugReport.list(),
+  auditFile: process.env.ADMIN_AUDIT_FILE || path.join(path.dirname(store), "admin-audit.jsonl"),
+  tokens: process.env.ADMIN_TOKENS || "", health: () => healthz(),
   init: r => gameplay.init(r), grant: (r, id, count) => gameplay.inventory.grant(r, id, count),
   online: r => { const ws = owners.get(r.id); return ws?.readyState === 1 ? ws : null; },
   // Same packets the game sends after a purchase or an equipment change.
@@ -454,7 +460,7 @@ const admin = require("./admin/http.cjs")({
   transfer: transferScene, landing: landingPoint, accounts: () => accounts,
   createRole, removeRole,
 });
-if (config.adminToken && !admin.enabled) console.warn("ADMIN_TOKEN ngắn hơn 16 ký tự: trang quản trị bị tắt");
+if (config.adminToken && config.adminToken.length < 16) console.warn("ADMIN_TOKEN ngắn hơn 16 ký tự nên bị bỏ qua");
 if (config.adminLocal && config.adminRemote) console.warn("ADMIN_LOCAL=1 bị bỏ qua khi có ADMIN_REMOTE=1: trang quản trị cần ADMIN_TOKEN");
 function writeEntity(w, r) {
   const [hp, maxHp] = gameplay.pvp.vitals(r);
