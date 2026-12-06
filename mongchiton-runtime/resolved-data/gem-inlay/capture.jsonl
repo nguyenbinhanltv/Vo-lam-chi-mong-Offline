@@ -1,0 +1,3 @@
+{"meta":{"source":"Captured from the original game with server/scripts/capture-ws.cjs, cleaned by capture-decode.cjs export.","build":"c4e0fb041d42","started":"2026-12-05T19:34:35.535Z","ids":"700, 720","redactedLiterals":2}}
+{"t":12996058,"dir":"C","id":700,"name":"t.Info","hex":"0b006400018b0b"}
+{"t":12996063,"dir":"S","id":720,"name":"n.Info","hex":"0b006400018b0b000000000000000000000000000000000000000000000005"}

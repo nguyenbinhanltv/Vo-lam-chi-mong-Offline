@@ -52,7 +52,7 @@ function growMount(m) {
 function makeVip(r) {
   // Level, attributes and currency.
   r.level = MAX_LEVEL; r.exp = 0;
-  r.free = 10 + 5 * (MAX_LEVEL - 1) - (r.points || []).reduce((a, b) => a + b, 0);
+  r.free = 10 + 5 * (MAX_LEVEL - 1) + (r.shoujiPoints || 0) - (r.points || []).reduce((a, b) => a + b, 0);
   r.copper = 999_999_999;
   r.wallet = { gold: 99_999_999, locked: 99_999_999 };
   r.zhenqi = { now: 1_000_000, max: 1_000_000 };

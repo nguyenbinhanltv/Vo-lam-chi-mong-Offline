@@ -1,0 +1,6 @@
+{
+  "what": "Trận pháp views on the original game: the S2291 state at login and the formation list (team panel -> Trận pháp).",
+  "build": "c4e0fb041d42 (live); same ids and readers as 7c1bebf98598.",
+  "recorded": "2026-12-06, auto page, role in no team. Use was not sent.",
+  "cleaning": "capture-decode.cjs export --ids 2280-2293 with the account literals redacted, trimmed to the login push and the list ask. No names in the packets."
+}

@@ -48,7 +48,7 @@ test("Báo thù over the wire: Avenge makes a killer hittable in peace mode", { 
     await until(() => of(b.messages, 109).length);
     const hit = of(b.messages, 109)[0];
     assert.equal(hit.readUInt32BE(6), 1); assert.equal(hit.readUInt32BE(10), 2);
-    assert.ok(hit.readInt32BE(14) < 2560, "B took damage from the revenge hit");
+    assert.ok(hit.readInt32BE(23) < 2560, "B took damage from the revenge hit");
   } finally {
     for (const ws of sockets) ws.terminate();
     if (child.exitCode === null) { const exit = once(child, "exit"); child.kill("SIGKILL"); await exit; }

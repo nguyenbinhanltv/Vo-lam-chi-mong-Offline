@@ -91,7 +91,7 @@ test("a hit damages the player, announces the fight once, and a kill updates bot
   const fight = sent.filter(p => p.id === 0x32b);
   assert.deepEqual(fight.map(p => [p.to.role.id, p.b[0]]), [[1, 1], [2, 2]]);
   const dmg = sent.find(p => p.id === 109 && p.to === b);
-  assert.deepEqual([dmg.b.readUInt32BE(0), dmg.b.readUInt32BE(4), dmg.b.readInt32BE(8), dmg.b.readInt32BE(12)], [1, 2, 500, 500]);
+  assert.deepEqual([dmg.b.readUInt32BE(0), dmg.b.readUInt32BE(4), dmg.b.readInt32BE(12), dmg.b.readInt32BE(17)], [1, 2, 500, 500]);
   sent.length = 0;
   pvp.hit(a, b, 520, 50000);
   assert.equal(sent.filter(p => p.id === 0x32b).length, 0, "no repeat announcement inside the PK window");

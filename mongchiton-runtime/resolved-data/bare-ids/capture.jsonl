@@ -1,0 +1,22 @@
+{"meta":{"source":"Captured from the original game with server/scripts/capture-ws.cjs, cleaned by capture-decode.cjs export.","build":"c4e0fb041d42","started":"2026-12-05T19:34:35.535Z","ids":"630,613,1191,2644,2647,2770","redactedLiterals":2}}
+{"t":40360,"dir":"S","id":1191,"name":"null.null","hex":"00c810e48b"}
+{"t":40360,"dir":"S","id":2644,"name":"null.null","hex":"0100"}
+{"t":40360,"dir":"S","id":2647,"name":"null.null","hex":"0100"}
+{"t":40360,"dir":"S","id":2770,"name":"null.null","hex":"000000000000000015d700000000"}
+{"t":40418,"dir":"C","id":630,"name":"null.null","hex":"020000044f0000044d"}
+{"t":40433,"dir":"S","id":613,"name":"null.null","hex":"020000044f000008b00013457870205468c3ba2043c6b0e1bba16920783200374b696e68206e676869e1bb876d2063c6b0e1bba169207468c3ba206869e1bb876e2074e1baa1692063e1bba7612062e1baa16e2078322e0000044d000008b200164b696e68204e676869e1bb876d20c490c6a16e2078320027c490c3a16e68207175c3a16920686179206e67e1bb936920c491e1bb817520c491c6b0e1bba363"}
+{"t":362367,"dir":"C","id":630,"name":"null.null","hex":"010000cb27"}
+{"t":362375,"dir":"S","id":613,"name":"null.null","hex":"010000cb2700000c4b001654e1bbab2048c3a06e67205068e1bb9520c490e1bb990000"}
+{"t":559575,"dir":"S","id":2644,"name":"null.null","hex":"0100"}
+{"t":568467,"dir":"S","id":2647,"name":"null.null","hex":"0100"}
+{"t":1413622,"dir":"S","id":2644,"name":"null.null","hex":"0100"}
+{"t":1413622,"dir":"S","id":2647,"name":"null.null","hex":"0100"}
+{"t":1413622,"dir":"S","id":2770,"name":"null.null","hex":"000000000000000015d700000000"}
+{"t":1468867,"dir":"S","id":2644,"name":"null.null","hex":"0100"}
+{"t":1468867,"dir":"S","id":2647,"name":"null.null","hex":"0100"}
+{"t":1468867,"dir":"S","id":2770,"name":"null.null","hex":"000000000000000015d700000000"}
+{"t":1503390,"dir":"S","id":2644,"name":"null.null","hex":"0100"}
+{"t":1503390,"dir":"S","id":2647,"name":"null.null","hex":"0100"}
+{"t":1503390,"dir":"S","id":2770,"name":"null.null","hex":"000000000000000015d700000000"}
+{"t":1810368,"dir":"C","id":630,"name":"null.null","hex":"0100013884"}
+{"t":1810379,"dir":"S","id":613,"name":"null.null","hex":"010001388400000fc7001a42e1baa36f2076e1bb87207472656f206dc3a17920c491c3aa6d006656c3a06f20303a30302d383a3030206de1bb9f2074e1bbb120c491c3a16e68207361752035207068c3ba742074e1bbb120c491e1bb996e672076c3a06f207472e1baa16e67207468c3a1692062e1baa36f2076e1bb872c206b68c3b46e672062e1bb8b20504b"}

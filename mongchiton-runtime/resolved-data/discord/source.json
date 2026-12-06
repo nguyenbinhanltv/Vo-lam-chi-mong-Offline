@@ -1,0 +1,6 @@
+{
+  "what": "The Discord event-bar button's push on the original game: S1193 at login (str url, u8 dot).",
+  "build": "c4e0fb041d42 (live); same id and reader as 7c1bebf98598.",
+  "recorded": "2026-12-06, auto page login (also seen in the 2026-12-05 recording). S1194 came in the same login burst (str date, str 6 KB changelog JSON, u8 1); this build's client ignores it, so it is not kept.",
+  "cleaning": "capture-decode.cjs export --ids 1193-1193; the invite code in the url is replaced with 'x' characters of the same length, so the length prefix stays real."
+}

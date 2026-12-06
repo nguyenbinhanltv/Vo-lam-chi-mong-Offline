@@ -1,0 +1,14 @@
+{
+  "about": "Material merge refusal recorded on the original game on 2026-12-06 by the auto page (server/scripts/capture-ws.cjs): at Lôi Đại Thiết ('Ghép', Tương Dương) the role opened 'Hợp vật phẩm', chose the 'Ghép NL & bí kíp' tab and put an Đá Kim Cương (item 1001, bag kind 9, bag slot 112) on it. Nothing was merged. Exported with capture-decode.cjs export and trimmed to this exchange.",
+  "build": "c4e0fb041d42 (the live client). The 7c1bebf98598 store (enums in chunk-72SAHSJT) sends the same C2202.",
+  "observed": [
+    "C2202 MergeInfo: u8 op 6 (MergeBook), i16 slot 112, i32 item 1001.",
+    "Reply: only S112 type 1 'Vật phẩm này không thể ghép' with a trailing u8 2; no S2213."
+  ],
+  "client": [
+    "The tab accepts bag kinds 9 (op 6) and 28 (op 17); 'Ghép hộp KN' is op 19. S2213 MergeInfo is u8 op, i16 slot, i32 item, i32 price, i32 rate, u8 merge, u8 failed, i32 reward; C2203 Merge is i16 slot, i32 item, u8 lucky crystals."
+  ],
+  "local": [
+    "No merge recipe is known, so every merge answers the recorded refusal; holes, exp boxes and cards answer 'Chức năng này chưa mở.'."
+  ]
+}

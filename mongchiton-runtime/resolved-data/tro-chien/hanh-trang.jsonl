@@ -1,0 +1,17 @@
+{"meta":{"source":"Captured from the original game with server/scripts/capture-ws.cjs, cleaned by capture-decode.cjs export.","build":"c4e0fb041d42","started":"2026-12-05T19:34:35.535Z","ids":"50625,50693,50694,50695","redactedLiterals":2}}
+{"t":40338,"dir":"C","id":50625,"name":"m.Save","hex":"1000000001"}
+{"t":1178612,"dir":"C","id":50625,"name":"m.Save","hex":"050000000f"}
+{"t":1178612,"dir":"C","id":50625,"name":"m.Save","hex":"070000013f"}
+{"t":1178612,"dir":"C","id":50625,"name":"m.Save","hex":"0a00000008"}
+{"t":1178612,"dir":"C","id":50625,"name":"m.Save","hex":"0b00030201"}
+{"t":1179113,"dir":"C","id":50625,"name":"m.Save","hex":"00000009d100"}
+{"t":5011088,"dir":"C","id":50693,"name":"m.HanhTrangOpen","hex":""}
+{"t":5011099,"dir":"S","id":50694,"name":"d.HanhTrang","hex":"0140030201000c001e00000200018b0b000f546869e1babf74204b687579c3aa6e02000192db000954e1bb91205469205902"}
+{"t":7963441,"dir":"C","id":50693,"name":"m.HanhTrangOpen","hex":""}
+{"t":7963445,"dir":"S","id":50694,"name":"d.HanhTrang","hex":"0140030201000c001e00000200018b0b000f546869e1babf74204b687579c3aa6e02000192db000954e1bb91205469205902"}
+{"t":7978360,"dir":"C","id":50695,"name":"m.HanhTrangKeep","hex":"0100018b0b"}
+{"t":7978373,"dir":"S","id":50694,"name":"d.HanhTrang","hex":"0140030201000c001e000100018b0b000f546869e1babf74204b687579c3aa6e0101000192db000954e1bb91205469205902"}
+{"t":7992557,"dir":"C","id":50695,"name":"m.HanhTrangKeep","hex":"0100018b0b"}
+{"t":7992568,"dir":"S","id":50694,"name":"d.HanhTrang","hex":"0140030201000c001e00000200018b0b000f546869e1babf74204b687579c3aa6e02000192db000954e1bb91205469205902"}
+{"t":8000506,"dir":"C","id":50625,"name":"m.Save","hex":"0b00040201"}
+{"t":8007255,"dir":"C","id":50625,"name":"m.Save","hex":"0b00030201"}

@@ -204,6 +204,23 @@ module.exports = function welfare({ send, save, grant, onChange = () => {}, item
     return true;
   }
 
+  // Trợ Chiến Thu Lộc (tro-chien.cjs): claim, silently, what Báo danh (today's check-in), Điểm danh tháng
+  // (reached monthly tiers) and Quà đăng nhập tuần (reached login days) have waiting. mask: Thu Lộc source
+  // bits 1 / 2 / 4. Returns { got: [[source bit, reward]], left: { bit: true when something is still
+  // waiting (a full bag) } }; the welfare windows are refreshed when anything was claimed.
+  function thuLoc(ws, mask) {
+    const w = init(ws.role), t = now(); refreshSign(w, t); refreshOnline(w, t);
+    const got = [], left = {};
+    const take = (bit, rewards, mark) => { if (grantAll(ws, rewards)) { mark(); for (const rw of rewards) got.push([bit, rw]); if (!rewards.length) got.push([bit, null]); } else left[bit] = true; };
+    if (mask & 1) {
+      const bit = 1 << new Date(t).getDate();
+      if (!(w.sign.mask & bit)) take(1, signDaily, () => { w.sign.mask = (w.sign.mask | bit) >>> 0; });
+    }
+    if (mask & 2) for (const tier of signTiers) if (signState(w, tier) === 1) take(2, tier.rewards, () => { w.sign.claimed[tier.day] = t; });
+    if (mask & 4) for (const tier of loginTiers) if (loginState(w, tier) === 1) take(4, tier.rewards, () => { w.online.logins[tier.day] = t; });
+    if (got.length) { save(); onChange(ws); sendHint(ws); }
+    return { got, left };
+  }
   function login(ws) {
     const w = init(ws.role), t = now();
     refreshSign(w, t); refreshOnline(w, t);
@@ -241,7 +258,7 @@ module.exports = function welfare({ send, save, grant, onChange = () => {}, item
     return true;
   }
 
-  return { init, handle, login, tick, accrue, sendSign, sendOnline, sendHint, definitions: { config, codes: codeMap }, C, S };
+  return { init, handle, login, tick, accrue, thuLoc, sendSign, sendOnline, sendHint, definitions: { config, codes: codeMap }, C, S };
 };
 module.exports.packets = { sizes: { 530: 0, 531: 0, 532: 4, 533: 0, 534: 4, 535: 0, 536: 0, 537: 0, 538: 1, 539: 0, 542: 4, 543: 0 } };
 module.exports.C = { SignInfo: 530, SignCheck: 531, SignClaim: 532, OnlineInfo: 533, LoginClaim: 534, BoxClaim: 535, ActiveInfo: 536, ActiveCheck: 537, ChestClaim: 538, BenefitInfo: 539, CodeCheck: 540, CodeRedeem: 541, PendingTake: 542, Affiche: 543 };

@@ -1,0 +1,15 @@
+{
+  "about": "Durability wear of worn gear, measured on the original game on 2026-12-05/06 from two recordings of field training on the auto page (server/scripts/capture-ws.cjs). The S242 records themselves are in resolved-data/bag-deltas/capture.jsonl (the 42-byte and 37-byte ones on body slots).",
+  "build": "c4e0fb041d42 (the live client); the record layout is the same in 7c1bebf98598",
+  "observed": [
+    "Every wear push is one S242 record for one body slot, sent in the same message right after the role's own S214 attack cast (preceded by S1134 Target).",
+    "63 of the role's 1482 attack casts lowered durability: 53 of 1085 basic attacks (50000) and 10 of 397 casts of 51031. Overall 4.25%.",
+    "Each push lowers dur by exactly 1. All six slots 1-6 were hit (7 to 13 times each), so the piece is picked at random among them.",
+    "The worn gear (101131, 102101, 103131, 104131, 105131, 106131) had durMax 150, the durability in the publisher catalog.",
+    "No piece reached 0 during the recordings."
+  ],
+  "local": [
+    "One chance for all skills (63/1482). The per-skill split above may be noise.",
+    "A piece at 0 keeps its stats; the original's behaviour at 0 was not observed."
+  ]
+}

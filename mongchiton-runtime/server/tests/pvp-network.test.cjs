@@ -53,7 +53,7 @@ test("PvP over the wire: mode packet, hits in a PvP scene, refusal in a safe sce
     await until(() => of(b.messages, 109).length && of(b.messages, 0x32b).length);
     const hit = of(b.messages, 109)[0];
     assert.equal(hit.readUInt32BE(6), 1); assert.equal(hit.readUInt32BE(10), 2);
-    assert.ok(hit.readInt32BE(14) < 2560 && hit.readInt32BE(18) > 0);
+    assert.ok(hit.readInt32BE(23) < 2560 && hit.readInt32BE(18) > 0, 'S109: skill, damage, flags, hp left');
     assert.equal(of(b.messages, 0x32b)[0][6], 2, "B: Bạn bị [A] tấn công");
     assert.equal(of(a.messages, 0x32b)[0][6], 1, "A: Bạn tấn công [B]");
 

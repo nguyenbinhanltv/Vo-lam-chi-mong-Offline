@@ -1,0 +1,6 @@
+{
+  "feature": "Công Thành head and tax (S1615 Head, S1616 Tax), docs/FEATURE-BACKLOG.md C6",
+  "capture": "capture.jsonl: S1616 (1000 = 10%) then S1615 at login, and S1615 again on three later scene loads, from the live build c4e0fb041d42 on the auto page. The holding guild's name is blanked to x (same byte length); the guild and lord ids are kept for the layout.",
+  "layouts": "Both decode with the 7c1bebf98598 readers to the last byte.",
+  "local": "No siege war runs on this server, so the city has no holder (guildId 0, lordId 0, '') unless one is set; the tax rate is only shown."
+}

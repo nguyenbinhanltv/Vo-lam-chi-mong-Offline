@@ -1,0 +1,5 @@
+{
+  "feature": "Bare-number packets named from main.js, docs/FEATURE-BACKLOG.md C8",
+  "capture": "capture.jsonl: three C630 buff asks with their S613 answers, the S1191 head push at login, and the S2644/S2647/S2770 event-bar pushes, from the live build c4e0fb041d42 on the auto page. S1193 (the publisher's Discord link), S1194 (a ban-list JSON the mirror ignores) and the S2643/S2646 reward tables are not exported.",
+  "local": "S613 answers only buffs this server has shown since it started; an unknown head id gets no answer."
+}

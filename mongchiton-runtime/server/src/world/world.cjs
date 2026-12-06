@@ -23,6 +23,8 @@ class World {
   add(entity) {
     // A player's entity joins its socket's dungeon copy while it stands in that copy's scene.
     if (entity.place === undefined && entity.peer?.place && entity.peer.place.scene === entity.scene) entity.place = entity.peer.place.key;
+    // Outside a dungeon, a player on channel 2+ joins that channel's copy of the scene (gameplay/channels.cjs).
+    else if (entity.place === undefined && !entity.peer?.place && entity.peer?.channel > 1) entity.place = `${entity.scene}@${entity.peer.channel}`;
     const instance = this.instance(this.key(entity));
     if (instance.entities.has(entity.id)) throw Error('Duplicate entity');
     const [x,y] = this.cell(entity.x,entity.y);

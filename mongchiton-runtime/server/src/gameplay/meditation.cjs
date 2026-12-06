@@ -1,9 +1,10 @@
 // Client C355 toggles sitting; S116 LOOK_SIT (7) drives its sitting animation.
-module.exports = function ({ send, world, auto, allowed, notice }) {
+module.exports = function ({ send, world, auto, allowed, notice, onStop = () => {} }) {
   function stop(ws) {
     if (!ws?.role?.meditating) return;
     delete ws.role.meditating;
     sync(ws);
+    onStop(ws);
   }
   function sync(ws) {
     if (!ws.entity) return;
@@ -25,5 +26,12 @@ module.exports = function ({ send, world, auto, allowed, notice }) {
     sync(ws);
     return true;
   }
-  return { handle, stop };
+  // Sit without the C355 toggle (a song tu / liệu thương pair forms on acceptance).
+  function start(ws) {
+    if (!ws?.entity) return false;
+    if (!ws.role.meditating) { auto.stop(ws); ws.role.meditating = true; }
+    sync(ws);
+    return true;
+  }
+  return { handle, stop, start, sync, allowed };
 };

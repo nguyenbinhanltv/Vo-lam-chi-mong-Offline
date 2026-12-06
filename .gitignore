@@ -6,3 +6,6 @@ mongchiton-runtime/server/storage/backups/*.sql
 mongchiton-runtime/server/storage/**/*.json
 mongchiton-runtime/server/storage/**/*.tmp
 .claude/worktrees/
+
+# Raw traffic captures (tickets, tokens, other players): never commit
+mongchiton-runtime/server/storage/captures/

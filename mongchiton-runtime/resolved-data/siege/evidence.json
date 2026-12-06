@@ -1,0 +1,143 @@
+{
+ "source": "The original game (live build c4e0fb041d42), auto page, 2026-12-06: guild panel -> Sở hữu (C1580), Thời gian (C1582), Thuế thành (C1585). Names replaced by placeholders (guild-N / role-N), ids blanked; numbers kept.",
+ "packets": [
+  {
+   "t": 15046608,
+   "dir": "C",
+   "id": 1580,
+   "decoded": {
+    "hex": ""
+   }
+  },
+  {
+   "t": 15046618,
+   "dir": "S",
+   "id": 1615,
+   "decoded": {
+    "guildId": "(holder id)",
+    "lordId": "(role id)",
+    "guildName": "guild-1"
+   }
+  },
+  {
+   "t": 15046618,
+   "dir": "S",
+   "id": 1600,
+   "decoded": {
+    "guildId": "(holder id)",
+    "leader": "role-2",
+    "guildName": "guild-1",
+    "officers": [
+     {
+      "key": 1,
+      "id": "(role id)",
+      "name": "role-2"
+     },
+     {
+      "key": 2,
+      "id": "(role id)",
+      "name": "role-3"
+     },
+     {
+      "key": 3,
+      "id": "(role id)",
+      "name": "role-4"
+     },
+     {
+      "key": 4,
+      "id": "(role id)",
+      "name": "role-5"
+     },
+     {
+      "key": 5,
+      "id": "(role id)",
+      "name": "role-6"
+     }
+    ],
+    "trailing": 1,
+    "unreadTailHex": "00164b696e68204e676869e1bb876d20c490c6a16e207835000000010000000f00174b696e68204e676869e1bb876d20c490c6a16e2078313000000001",
+    "unreadTailText": "i32 1, str \"Kinh Nghiệm Đơn x5\", i32 1, i32 15, str \"Kinh Nghiệm Đơn x10\", i32 1",
+    "bytes": 194
+   }
+  },
+  {
+   "t": 15124918,
+   "dir": "C",
+   "id": 1582,
+   "decoded": {
+    "hex": ""
+   }
+  },
+  {
+   "t": 15124923,
+   "dir": "S",
+   "id": 1602,
+   "decoded": {
+    "rows": [
+     {
+      "at": 1796490000000,
+      "atIso": "2026-12-05T17:00:00.000Z",
+      "second": 0,
+      "hasDefend": 1,
+      "defendId": 0,
+      "defend": "[13]guild-1",
+      "attackIds": [
+       0
+      ],
+      "attack": [
+       "[13]guild-2",
+       "[13]guild-3",
+       "[13]guild-4",
+       "[13]guild-5",
+       "[13]guild-6",
+       "[13]guild-7",
+       "[13]guild-8",
+       "[13]guild-9",
+       "[13]guild-10",
+       "[13]guild-11",
+       "[13]guild-12",
+       "[13]guild-13",
+       "[13]guild-14",
+       "[13]guild-15",
+       "[13]guild-16",
+       "[13]guild-17",
+       "[13]guild-18",
+       "[13]guild-19",
+       "[13]guild-20"
+      ]
+     }
+    ],
+    "rest": 0
+   }
+  },
+  {
+   "t": 15143177,
+   "dir": "C",
+   "id": 1585,
+   "decoded": {
+    "hex": ""
+   }
+  },
+  {
+   "t": 15143180,
+   "dir": "S",
+   "id": 1616,
+   "decoded": {
+    "rate": 1000
+   }
+  },
+  {
+   "t": 15143180,
+   "dir": "S",
+   "id": 1605,
+   "decoded": {
+    "rate": 1000,
+    "yesterday": 91250855,
+    "left": 255461928,
+    "a": 25,
+    "b": 1,
+    "c": 10
+   }
+  }
+ ]
+}

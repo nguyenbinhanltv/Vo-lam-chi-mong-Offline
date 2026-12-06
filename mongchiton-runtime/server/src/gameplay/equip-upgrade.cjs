@@ -22,9 +22,9 @@ const C_STRENGTHEN = 701; // i16 slot · i32 material · u8 extra(lucky count)
 const C_REROLL = 703;     // i16 slot · i32 material · u8 extra
 const C_INNATE = 704;     // i16 slot · i32 material · u8 extra
 const C_AGREE = 708;      // u8 op · i16 slot · u8 yes
-const C_GEM_INLAY = 710;  // i16 slot · i32 gemId · u8 socket
+const C_GEM_INLAY = 710;  // i16 equip slot · i32 equip id · i16 gem bag slot · i32 gem id (12 bytes, main.js gemInlay)
 const C_GEM_REMOVE = 711; // i16 slot · i32 equipId · u8 socket
-const C_ASCEND = 717;     // i16 slot · i32 material · u8 extra
+const C_ASCEND = 717;     // i32 item id · i16 slot · i32 material (10 bytes, main.js ascend)
 const S_INFO = 720;       // u8 op · i16 slot · i32 itemId · i32 rate · i32 cost · i32 material · i32 count · i32 reward · i32 extra
 const S_RESULT = 722;     // u8 op · u8 ok · i16 slot
 const S_CONFIRM = 723;    // u8 op · i16 slot · old · fresh (each: u8 n · n×(u8 type, i32 val, i32 max))
@@ -35,10 +35,33 @@ const OP_REROLL = cfg.reroll.op;           // 3
 const OP_INNATE = cfg.innate.op;           // 15
 const OP_ASCEND = cfg.ascend.op;           // 17
 const OP_GEM_INLAY = 11;                   // chunk-XO7GRDPU r.GemInlay
+const OP_RESTAR = 2, OP_ROWS = 12, OP_VALUES = 13; // r.Restar / r.Rows / r.Values: Info only (see FORGE_VIEW)
+// Recorded on the original (resolved-data/forge-info/, Phạm Xảo Tượng "Cường Hóa", Tương Dương, 2026-12-06,
+// an unenhanced Lục Thiết Khuyên with no extra lines): the Info of the panels this server does not run yet.
+// Restar (reset the enhancement, material Đá Tẩy Luyện 1002) showed all zeros for an item with no levels;
+// Rows (add/drop a line) and Values (re-roll the line values) both showed 80%, 2500 đồng, 1 Đá Huyền Tinh
+// (9109). Their starts (C702, C705, C706) answer with a notice.
+const FORGE_VIEW = {
+  [OP_RESTAR]: (it) => (starLevel(it) ? { rate: 100, cost: 2500, material: 1002, count: 1 } : { rate: 0, cost: 0, material: 1002, count: 0 }), // levelled values LOCAL
+  [OP_ROWS]: () => ({ rate: 80, cost: 2500, material: 9109, count: 1 }),
+  [OP_VALUES]: () => ({ rate: 80, cost: 2500, material: 9109, count: 1 }),
+};
+const C_RESTAR = 702, C_ROWS = 705, C_VALUES = 706;
+// Hợp vật phẩm, "Thăng cấp trang bị" (main.js panel `dk`, className "eq-synth"; NPC function 5, Lôi Đại Thiết
+// "Ghép", Tương Dương): put a bag item, C700 op 5 -> S720 (reward = the next item); C713 Synth i16 slot, i32 item
+// id, u8 Tinh Phù, u8 Hồn Phù -> S722 Result (the client re-asks the Info after a failure, empties the slot after
+// a success). Recorded (resolved-data/synth/, 2026-12-06, an unenhanced Lục Thiết Khuyên 101131): 60%, 10000 đồng,
+// 1 x 1004 Đá Thăng Cấp, reward 101231 (Ánh Hà Hoàn, the same position and school one tier up), extra 0.
+// The panel text: a failure takes the materials; Tinh Phù (1005) keeps the enhancement level, Hồn Phù (1006)
+// keeps the extra lines. LOCAL: every tier costs the recorded level; the next item is id + 100 when it has the
+// same position and school; without a Tinh Phù the stars are lost, without a Hồn Phù the extra lines are; no
+// S721 progress bar is sent.
+const OP_SYNTH = 5, C_SYNTH = 713;
+const SYNTH = { rate: 60, cost: 10000, material: 1004, count: 1, star: 1005, soul: 1006 };
 
 const SIZES = {
   [C_STRENGTHEN]: 7, [C_REROLL]: 7, [C_INNATE]: 7,
-  [C_GEM_INLAY]: 7, [C_GEM_REMOVE]: 7, [C_ASCEND]: 7,
+  [C_SYNTH]: 8, [C_GEM_INLAY]: 12, [C_GEM_REMOVE]: 7, [C_ASCEND]: 10, [C_RESTAR]: 7, [C_ROWS]: 7, [C_VALUES]: 7,
   // C_INFO (700) and C_AGREE (708) are already registered by the Đồ Đằng block in codec.cjs.
 };
 
@@ -163,29 +186,39 @@ module.exports = function createEquipUpgrade({
     if (op === OP_STRENGTHEN) {
       const s = cfg.strengthen, lv = Math.min(starLevel(it), s.maxLevel);
       const max = lv >= s.maxLevel;
-      return { rate: max ? 0 : s.rate[lv], cost: max ? 0 : s.copper[lv], material: s.material, count: max ? 0 : s.materialCount[lv], extra: lv };
+      return { rate: max ? 0 : s.rate[lv], cost: max ? 0 : s.copper[lv], material: s.material, count: max ? 0 : s.materialCount[lv], extra: 0 };
     }
     if (op === OP_REROLL) {
-      return { rate: 10000, cost: cfg.reroll.copper, material: cfg.reroll.material, count: cfg.reroll.materialCount, extra: (it?.opts || []).length };
+      return { rate: cfg.reroll.rate, cost: cfg.reroll.copper, material: cfg.reroll.material, count: cfg.reroll.materialCount, extra: 0 };
     }
     if (op === OP_INNATE) {
       const n = cfg.innate, lv = Math.min(it?.innate || 0, n.maxLevel), max = lv >= n.maxLevel;
-      return { rate: max ? 0 : n.rate[lv], cost: max ? 0 : n.copper[lv], material: n.material, count: max ? 0 : n.materialCount[lv], extra: lv };
+      return { rate: max ? 0 : n.rate[lv], cost: max ? 0 : n.copper[lv], material: n.material, count: max ? 0 : n.materialCount[lv], extra: n.boost };
     }
     if (op === OP_ASCEND) {
       const a = cfg.ascend, lv = Math.min(it?.ascend || 0, a.maxLevel), max = lv >= a.maxLevel;
       return { rate: max ? 0 : a.rate[lv], cost: max ? 0 : a.copper[lv], material: a.material, count: max ? 0 : a.materialCount[lv], extra: lv };
     }
     if (op === OP_GEM_INLAY) {
-      return { rate: 10000, cost: 0, material: 0, count: 0, extra: (it?.gems || []).length };
+      // Recorded (resolved-data/gem-inlay/): the bag menu's "Khảm đá" on an item with no gems got rate, cost,
+      // material and count 0 and extra 5; the client keeps extra as its socket count and refuses to inlay
+      // while it is below 0. Whether extra is the total or the free sockets is not recorded: LOCAL total.
+      return { rate: 0, cost: 0, material: 0, count: 0, extra: cfg.gems.maxSockets, percent: true };
     }
+    if (op === OP_SYNTH) {
+      const next = synthTarget(it);
+      return next ? { rate: SYNTH.rate, cost: SYNTH.cost, material: SYNTH.material, count: SYNTH.count, reward: next.id, extra: 0, percent: true }
+        : { rate: 0, cost: 0, material: SYNTH.material, count: 0, reward: 0, extra: 0, percent: true };
+    }
+    if (FORGE_VIEW[op]) return { ...FORGE_VIEW[op](it || {}), extra: 0, percent: true };
     void d; return null;
   }
   function sendInfo(ws, slot, op) {
     const it = itemAt(ws.role, slot), info = infoFor(it, op);
     if (!info) return;
     send(ws, S_INFO, (w) => w.u8(op).i16(slot).i32(it && wearable(it) ? it.id : 0)
-      .i32(info.rate).i32(info.cost).i32(info.material).i32(info.count).i32(0).i32(info.extra));
+      // The client prints the rate as a whole percent (capped at 100); the tables here are per ten-thousand.
+      .i32(info.percent ? info.rate : Math.round(info.rate / 100)).i32(info.cost).i32(info.material).i32(info.count).i32(info.reward || 0).i32(info.extra));
   }
 
   // ---- A levelled upgrade (strengthen / innate / ascend) --------------------------------------
@@ -227,6 +260,34 @@ module.exports = function createEquipUpgrade({
   }
   const upgradeName = (op) => op === OP_STRENGTHEN ? "Cường hóa" : op === OP_INNATE ? "Thiên sinh" : op === OP_ASCEND ? "Thăng cấp" : "Nâng cấp";
 
+  // ---- Hợp vật phẩm: one tier up -------------------------------------------------------------------
+  function synthTarget(it) {
+    const d = it && wearable(it) && defsById.get(it.id), next = d && defsById.get(it.id + 100);
+    return next && next.kind === d.kind && next.position === d.position && (next.party || 0) === (d.party || 0) ? next : null;
+  }
+  function synth(ws, slot, itemId, useStar, useSoul) {
+    const r = ws.role, it = itemAt(r, slot), next = it?.id === itemId ? synthTarget(it) : null;
+    if (!next) { notice(ws, "Trang bị này không thể ghép lên cấp cao hơn."); result(ws, OP_SYNTH, 0, slot); return; }
+    if ((r.copper || 0) < SYNTH.cost) { notice(ws, "Không đủ đồng."); result(ws, OP_SYNTH, 0, slot); return; }
+    if (bagCount(r, SYNTH.material) < SYNTH.count) { notice(ws, `Không đủ Đá Thăng Cấp (cần ${SYNTH.count}).`); result(ws, OP_SYNTH, 0, slot); return; }
+    const star = useStar && bagCount(r, SYNTH.star) > 0, soul = useSoul && bagCount(r, SYNTH.soul) > 0;
+    r.copper -= SYNTH.cost;
+    spend(r, SYNTH.material, SYNTH.count);
+    if (star) spend(r, SYNTH.star, 1);
+    if (soul) spend(r, SYNTH.soul, 1);
+    const ok = Math.floor(random() * 100) < SYNTH.rate;
+    if (ok) {
+      it.id = next.id;
+      if (!star) delete it.stars;
+      if (!soul) delete it.opts;
+      if (next.durability) { it.dur = next.durability; it.durMax = next.durability; }
+      notice(ws, `Ghép thành công: ${next.name}.`);
+    } else notice(ws, "Ghép thất bại, mất nguyên liệu.");
+    save();
+    refresh(ws);
+    result(ws, OP_SYNTH, ok, slot);
+  }
+
   // ---- Tẩy luyện (reroll opts): roll -> S723 Confirm -> C708 Agree ------------------------------
   function rollOpts(d) {
     const rr = cfg.reroll, grade = gradeOf(d), scale = 1 + grade * rr.gradeScale;
@@ -256,6 +317,9 @@ module.exports = function createEquipUpgrade({
     if ((r.copper || 0) < rr.copper) { notice(ws, `Không đủ đồng (cần ${rr.copper.toLocaleString("vi-VN")}).`); result(ws, OP_REROLL, 0, slot); return; }
     r.copper -= rr.copper;
     spend(r, rr.material, rr.materialCount);
+    if (Math.floor(random() * 10000) >= (rr.rate ?? 10000)) {
+      save(); refresh(ws); notice(ws, "Tẩy luyện thất bại."); result(ws, OP_REROLL, 0, slot); sendInfo(ws, slot, OP_REROLL); return;
+    }
     const fresh = rollOpts(defsById.get(it.id));
     ws.equipReroll = { slot, id: it.id, opts: fresh };
     save();
@@ -277,24 +341,25 @@ module.exports = function createEquipUpgrade({
   }
 
   // ---- Khảm ngọc (gem inlay / remove) ----------------------------------------------------------
-  function gemInlay(ws, slot, gemId, socket) {
+  function gemInlay(ws, slot, equipId, gemSlot, gemId) {
     const r = ws.role, it = itemAt(r, slot);
-    if (!it || !wearable(it)) { notice(ws, "Hãy bỏ trang bị vào ô."); result(ws, OP_GEM_INLAY, 0, slot); return; }
+    if (!it || !wearable(it) || it.id !== equipId) { notice(ws, "Hãy bỏ trang bị vào ô."); result(ws, OP_GEM_INLAY, 0, slot); return; }
     const info = cfg.gems.catalog[gemId];
     if (!info) { notice(ws, "Vật phẩm này không phải đá quý khảm được."); result(ws, OP_GEM_INLAY, 0, slot); return; }
+    if (itemAt(r, gemSlot)?.id !== gemId) { notice(ws, "Không có đá quý này trong túi."); result(ws, OP_GEM_INLAY, 0, slot); return; }
     it.gems ||= [];
     if (it.gems.length >= cfg.gems.maxSockets) { notice(ws, `Trang bị đã khảm đủ ${cfg.gems.maxSockets} ô.`); result(ws, OP_GEM_INLAY, 0, slot); return; }
     if (!spend(r, gemId, 1)) { notice(ws, "Không có đá quý này trong túi."); result(ws, OP_GEM_INLAY, 0, slot); return; }
-    void socket; // the gem fills the next free socket (LOCAL); the client re-reads the record
+    // The gem fills the next free socket (LOCAL); the client re-reads the record.
     it.gems.push({ id: gemId, type: info.type, val: info.val });
     save();
     refresh(ws);
     result(ws, OP_GEM_INLAY, 1, slot);
     notice(ws, `Đã khảm ${info.name}.`);
   }
-  function gemRemove(ws, slot, socket) {
+  function gemRemove(ws, slot, equipId, socket) {
     const r = ws.role, it = itemAt(r, slot);
-    if (!it || !wearable(it) || !Array.isArray(it.gems) || socket < 0 || socket >= it.gems.length) { result(ws, OP_GEM_INLAY, 0, slot); return; }
+    if (!it || !wearable(it) || it.id !== equipId || !Array.isArray(it.gems) || socket < 0 || socket >= it.gems.length) { result(ws, OP_GEM_INLAY, 0, slot); return; }
     const [gem] = it.gems.splice(socket, 1);
     if (!it.gems.length) delete it.gems;
     // Removal returns the gem to the bag (LOCAL; the panel text says it costs nothing).
@@ -309,7 +374,7 @@ module.exports = function createEquipUpgrade({
     if (id === C_INFO) {
       if (b.length !== 7) throw Error("equip info length");
       const op = b[0];
-      if (![OP_STRENGTHEN, OP_REROLL, OP_INNATE, OP_ASCEND, OP_GEM_INLAY].includes(op)) return false;
+      if (![OP_STRENGTHEN, OP_REROLL, OP_INNATE, OP_ASCEND, OP_GEM_INLAY, OP_RESTAR, OP_ROWS, OP_VALUES, OP_SYNTH].includes(op)) return false;
       if (ws.ready) sendInfo(ws, b.readInt16BE(1), op);
       return true;
     }
@@ -319,16 +384,22 @@ module.exports = function createEquipUpgrade({
       if (ws.ready) agree(ws, b.readInt16BE(1), b[3] !== 0);
       return true;
     }
-    if (![C_STRENGTHEN, C_REROLL, C_INNATE, C_ASCEND, C_GEM_INLAY, C_GEM_REMOVE].includes(id)) return false;
-    if (b.length !== 7) throw Error("equip packet length");
+    if (id === C_RESTAR || id === C_ROWS || id === C_VALUES) {
+      if (b.length !== 7) throw Error("equip packet length");
+      if (ws.ready) notice(ws, "Chức năng này chưa mở.");
+      return true;
+    }
+    if (![C_STRENGTHEN, C_REROLL, C_INNATE, C_ASCEND, C_GEM_INLAY, C_GEM_REMOVE, C_SYNTH].includes(id)) return false;
+    if (b.length !== SIZES[id]) throw Error("equip packet length");
     if (!ws.ready) return true;
+    if (id === C_SYNTH) { synth(ws, b.readInt16BE(0), b.readInt32BE(2), b[6] === 1, b[7] === 1); return true; }
+    if (id === C_GEM_INLAY) { gemInlay(ws, b.readInt16BE(0), b.readInt32BE(2), b.readInt16BE(6), b.readInt32BE(8)); return true; }
+    if (id === C_ASCEND) { if (itemAt(ws.role, b.readInt16BE(4))?.id === b.readInt32BE(0)) levelled(ws, b.readInt16BE(4), OP_ASCEND, cfg.ascend, 0); return true; }
     const slot = b.readInt16BE(0), extra4 = b.readInt32BE(2), extra1 = b[6];
     if (id === C_STRENGTHEN) levelled(ws, slot, OP_STRENGTHEN, cfg.strengthen, extra1);
     else if (id === C_INNATE) levelled(ws, slot, OP_INNATE, cfg.innate, 0);
-    else if (id === C_ASCEND) levelled(ws, slot, OP_ASCEND, cfg.ascend, 0);
     else if (id === C_REROLL) reroll(ws, slot);
-    else if (id === C_GEM_INLAY) gemInlay(ws, slot, extra4, extra1);
-    else if (id === C_GEM_REMOVE) gemRemove(ws, slot, extra1);
+    else if (id === C_GEM_REMOVE) gemRemove(ws, slot, extra4, extra1);
     return true;
   }
 

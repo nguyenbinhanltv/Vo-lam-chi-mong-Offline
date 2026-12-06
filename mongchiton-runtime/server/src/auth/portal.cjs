@@ -15,7 +15,7 @@ const hex = bytes => crypto.randomBytes(bytes).toString('hex');
 const TICKET_LENGTH = 69;
 const newTicket = () => `v1.${hex(8)}.${crypto.randomBytes(18).toString('base64url')}.${crypto.randomBytes(18).toString('base64url')}`;
 
-function createPortal({ accounts, sessions, remember, tickets, server, roles, now = Date.now }) {
+function createPortal({ accounts, sessions, remember, tickets, server, roles, now = Date.now, maintenance }) {
   const loginByAccount = new Limiter({ limit: 10, windowMs: 15 * 60000, now });
   const loginByIp = new Limiter({ limit: 60, windowMs: 15 * 60000, now });
   const registerByIp = new Limiter({ limit: 5, windowMs: 3600000, now });
@@ -103,9 +103,11 @@ function createPortal({ accounts, sessions, remember, tickets, server, roles, no
     if (locked(await accounts.get(name))) { await sessions.delete(token); return fail(403, LOCKED); }
     if (route === 'servers' && method === 'GET') {
       const own = roles().filter(r => r.account === name).map(r => ({ id: r.id, name: r.name, level: r.level, party: r.party }));
-      return ok({ servers: [{ ...view(origin), roles: own }], last: server.id, notice: '' });
+      return ok({ servers: [{ ...view(origin), roles: own }], last: server.id, notice: maintenance?.on ? maintenance.message : '' });
     }
     if (route === 'ticket' && method === 'POST') {
+      // Maintenance (src/maintenance.cjs): the client treats a 503 that says "bảo trì" as an outage.
+      if (maintenance && !maintenance.allowed(ip)) return fail(503, maintenance.message);
       if (b.server !== undefined && Number(b.server) !== server.id) return fail(404, 'Máy chủ không tồn tại.');
       const ticket = newTicket();
       await tickets.set(ticket, name);

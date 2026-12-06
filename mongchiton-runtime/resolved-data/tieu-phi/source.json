@@ -1,0 +1,7 @@
+{
+  "feature": "Tiêu phí / Tích Tiêu, TPoint spending rewards (C2645, S2646, S2647, claims on C1242), docs/FEATURE-BACKLOG.md C8b",
+  "capture": "capture.jsonl: S2647 (shown, no dot) at login and on later scene loads, C2645 and its S2646 (two tabs, 6543 bytes) from the live build c4e0fb041d42 on the auto page at 02:44 local on 2026-12-06, with nothing spent. S2646 decodes with the 7c1bebf98598 reader `Mq` to the last byte.",
+  "data": "server/data/tieu-phi.json holds the recorded reward tables (14 daily lists and the 5 cumulative mocs).",
+  "notRecorded": "Claims and spending: they need TPoint on the original.",
+  "local": "The 14-day event repeats from the recorded start; spending is any drop of wallet.gold while online; status 2 for claimed; 13 reward items (9921xx) this server lacks are skipped on claim."
+}

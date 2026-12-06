@@ -6,7 +6,7 @@ function displayFlags(e) {
 // Wire schemas: main.js buff handlers 610/611/612/613; chunk-FYVAJ226.js reader ct.
 class Effects {
   constructor({send,world,now=Date.now,schedule=setTimeout,cancel=clearTimeout,onPulse=()=>{},onChange=()=>{}}) {
-    Object.assign(this,{send,world,now,schedule,cancel,onPulse,onChange});this.timers=new Map();
+    Object.assign(this,{send,world,now,schedule,cancel,onPulse,onChange});this.timers=new Map();this.texts=new Map();
   }
   state(entity) {
     if(entity.peer){entity.peer.role.combat ||= {};return entity.peer.role.combat.effects ||= {};}
@@ -16,7 +16,15 @@ class Effects {
     return w.i32(e.id).i32(e.icon).i32(e.effect||0).u8(displayFlags(e)).u8(e.status).u8(0)
       .f64(Math.max(0,e.until-this.now())).f64(e.duration).f64(0);
   }
-  text(peer,e) {this.send(peer,613,w=>w.u8(1).i32(e.id).i32(e.icon).str(e.name).str(e.desc));}
+  text(peer,e) {this.texts.set(e.id,{icon:e.icon,name:e.name||'',desc:e.desc||''});this.send(peer,613,w=>w.u8(1).i32(e.id).i32(e.icon).str(e.name).str(e.desc));}
+  // C630 BuffAsk (u8 n, n x i32 buff id; main.js "buff" module, sent for ids whose text the client lost,
+  // e.g. after a reconnect): answer S613 with the texts this server has shown. Unknown ids are left out.
+  answerAsk(peer,b) {
+    const n=b[0], rows=[];
+    for(let i=0;i<n&&1+i*4+4<=b.length;i++){const id=b.readInt32BE(1+i*4),t=this.texts.get(id);if(t)rows.push([id,t]);}
+    if(rows.length)this.send(peer,613,w=>{w.u8(rows.length);for(const [id,t] of rows)w.i32(id).i32(t.icon).str(t.name).str(t.desc);});
+    return true;
+  }
   snapshot(peer,entity) {
     const effects=Object.values(this.state(entity)).filter(e=>e.until>this.now());
     if(!effects.length)return;

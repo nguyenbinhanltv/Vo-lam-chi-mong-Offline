@@ -8,7 +8,8 @@
 //     chunk-TSEFZ7XH `onPower` and chunk-PEL3CA2I ranking rows). They are pure renderers: every value
 //     is read out of a supplied data object (`game.power.window` / `K[...]`). Grepping the render
 //     chunks finds NO per-stat weight constants — the number is handed to them, not summed there.
-//   - So there is no dedicated combat-power request/response opcode. The only server-visible
+//   - CORRECTION (C7): C1980/S1990 PowerInfo is the card's own request/reply (power-info.cjs). Before that
+//     was found this note said there is no dedicated combat-power opcode. The ranking server-visible
 //     request/response that carries a rankable power number (including OTHER players', for inspect)
 //     is the ranking protocol decoded in chunk-D2HUG73V: List request 501 -> List response 511, whose
 //     row reader is {id:i32, name:str, value:f64, rank:u16, guild:str}. Combat power rides that `value`

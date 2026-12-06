@@ -1,0 +1,4 @@
+{"meta":{"source":"Captured from the original game with server/scripts/capture-ws.cjs, cleaned by capture-decode.cjs export.","build":"c4e0fb041d42","started":"2026-12-05T19:34:35.535Z","ids":"2280-2293","redactedLiterals":2}}
+{"t":40360,"dir":"S","id":2291,"name":"Re.State","hex":"00"}
+{"t":16601251,"dir":"C","id":2280,"name":"Pe.List","hex":""}
+{"t":16601255,"dir":"S","id":2290,"name":"Re.List","hex":"0801000200030004000500060007000800"}

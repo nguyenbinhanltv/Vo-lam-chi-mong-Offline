@@ -1,0 +1,6 @@
+{
+  "what": "Chiến hồn views on the original game: login soul bag, the character panel's Chiến hồn tab (InlayOpen for Vũ khí and Kỵ), the NPC board (PanelOpen) and both shop tabs (ShopList).",
+  "build": "c4e0fb041d42 (live); this server speaks 7c1bebf98598, which has the same ids and readers except S2809 (live only).",
+  "recorded": "2026-12-06, auto page, level-20 role with no souls. Only views were opened; nothing that costs copper, tpoint or items was sent.",
+  "cleaning": "capture-decode.cjs export --ids 2780-2820 with the account literals redacted, then trimmed to the login bag and the session rows. The packets hold no player names; the copper value is the role's own."
+}

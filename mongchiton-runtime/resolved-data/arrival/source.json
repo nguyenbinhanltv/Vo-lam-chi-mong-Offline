@@ -1,0 +1,13 @@
+{
+  "about": "S815 ArrivalEffect packets recorded on the original game on 2026-12-06 by the auto page while the role stood in Tương Dương (20002) between t 1412843 and 1502380 (server/scripts/capture-ws.cjs), exported with capture-decode.cjs export. The file holds only the 43 S815 bodies (other players' character ids, no names).",
+  "build": "c4e0fb041d42 (the live client). The 7c1bebf98598 main.js reads S815 the same way: u32 character id, effect eid2475 drawn once over that character.",
+  "observed": [
+    "Every S815 is in the same tick as the S103 (with S116, S476, S587) that brings that player into view; 22 players, 43 arrivals.",
+    "Those players appear at x 55-60, y 107-113 in Tương Dương, not at a portal.",
+    "Of the 171 single-player S103 in the recording, 128 came without S815, among them players at the portals (142,17 and 9,24) and players who came into view while moving.",
+    "The recorded role never got an S815 with its own id."
+  ],
+  "local": [
+    "S815 goes to every observer but the arriving role on any scene arrival except a portal walk and the login entry."
+  ]
+}

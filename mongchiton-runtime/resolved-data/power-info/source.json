@@ -1,0 +1,7 @@
+{
+  "feature": "Xem lực chiến, the combat power card (C1980/S1990), docs/FEATURE-BACKLOG.md C7",
+  "capture": "capture.jsonl: the client asking for its own card at login (i32 id, u8 kind 1) and the original's answer, from the live build c4e0fb041d42 on the auto page. The role name is blanked to x.",
+  "layouts": "The head of S1990 (kind .. skillActNum and the first basics) decodes with the 7c1bebf98598 reader `Z`; the live build's equipment block and tail are longer, so the rest is not compared.",
+  "sourced": "pact_LvNum = level x 10 (120 at level 12) and total = sum of the parts (882).",
+  "local": "Every other part is the local power weights (combat-power.cjs) applied to the stats each system adds; base stats and potential points fill pact_PointNum."
+}

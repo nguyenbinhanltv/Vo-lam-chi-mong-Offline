@@ -36,5 +36,17 @@ module.exports = function ({send,clients,roles,save,scenes,stats,solo=null}) {
   function presence(ws,isOnline){for(const peer of clients)if(peer.ready&&peer!==ws&&peer.role?.friends?.includes(ws.role.id))send(peer,404,w=>w.u32(ws.role.id).u8(isOnline?1:0).u16(ws.role.level).str(isOnline?scenes.get(ws.role.scene)?.name||'':''));}
   // members(roleId) -> team member ids or []; members(ws) -> team member ids, or [own id] when not in a team.
   const members=x=>{if(typeof x==='number')return [...teams.values()].find(t=>t.members.includes(x))?.members.slice()||[];return team(x)?.members.slice()||[x.role.id];};
-  return {handle,info,members,team,login:ws=>{info(ws);presence(ws,true);},tick:ws=>{if(team(ws)&&Date.now()-(ws.socialUpdated||0)>2000){ws.socialUpdated=Date.now();info(ws);}},logout:ws=>{leave(ws);presence(ws,false);}};
+  // Team HUD and minimap (main.js team plugin, raw ids): S436 Member i32 id, u16 level, i32 hp, i32 maxHp updates one
+  // row of the team HUD; S441 Minimap u8 n x (i32 id, i16 x, i16 y) are the teammates drawn on the minimap (the
+  // client drops its own id and clears the dots on every scene change). Not recorded (the original needs a team
+  // with other players); LOCAL cadence: dots and member rows every second for teammates in the same place (a
+  // dungeon copy counts as its own place), the full S435 every 10 s and on every join / leave.
+  const placeOf=p=>p.entity?(p.entity.place??p.entity.scene):p.role.scene;
+  function pulse(ws,t){const here=placeOf(ws),mates=t.members.map(online).filter(p=>p&&p.role);
+   const near=mates.filter(p=>placeOf(p)===here);
+   send(ws,441,w=>{w.u8(near.length);for(const p of near)w.i32(p.role.id).i16(p.role.x).i16(p.role.y);});
+   for(const p of mates){const r=p.role,s=stats(r);send(ws,436,w=>w.i32(r.id).u16(r.level).i32(r.combat?.hp??s.hp).i32(s.hp));}}
+  function tick(ws){const t=team(ws),now=Date.now();if(!t)return;if(now-(ws.socialPulse||0)>=1000){ws.socialPulse=now;pulse(ws,t);}
+   if(now-(ws.socialUpdated||0)>10000){ws.socialUpdated=now;info(ws);}}
+  return {handle,info,members,team,login:ws=>{info(ws);presence(ws,true);},tick,logout:ws=>{leave(ws);presence(ws,false);}};
 };

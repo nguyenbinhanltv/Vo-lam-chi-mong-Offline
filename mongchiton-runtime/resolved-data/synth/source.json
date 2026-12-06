@@ -1,0 +1,17 @@
+{
+  "about": "Item synth panel Info recorded on the original game on 2026-12-06 by the auto page (server/scripts/capture-ws.cjs): in Tương Dương the role talked to Lôi Đại Thiết ('Ghép'), chose 'Ghép', and put an unenhanced Lục Thiết Khuyên (item 101131, bag slot 100) on the 'Thăng cấp trang bị' tab. The start button was not pressed. Exported with capture-decode.cjs export (ids 700-720) and trimmed to this exchange. Item ids only; no names.",
+  "build": "c4e0fb041d42 (the live client). The 7c1bebf98598 panel (main.js `dk`, className 'eq-synth', NPC function 5, enums in chunk-XO7GRDPU) sends and reads the same layouts; the live panel also has 'Ghép NL & bí kíp' and 'Ghép hộp KN' tabs that the mirrored build does not have.",
+  "observed": [
+    "C700 op 5 (Synth), i16 slot 100, i32 item 101131 -> S720 op 5, slot 100, item 101131, rate 60, copper 10000, material 1004 (Đá Thăng Cấp), count 1, reward 101231 (the next-tier item of the same position and school), extra 0.",
+    "The panel text: synth turns gear into the next tier; a failure takes the materials; Tinh Phù keeps the enhancement level, Hồn Phù keeps the colour and quality."
+  ],
+  "client": [
+    "C713 Synth: i16 slot, i32 item id, u8 use Tinh Phù (1005), u8 use Hồn Phù (1006).",
+    "S721 Bar: u8 op, i32 ms (progress bar); S722 Result: u8 op, u8 ok, i16 slot. After a failure the client asks the Info again; after a success it empties the slot."
+  ],
+  "local": [
+    "Only this level is recorded: every tier uses 60%, 10000 đồng and 1 Đá Thăng Cấp.",
+    "The next item is the item id + 100 when it has the same kind, position and school.",
+    "Without a Tinh Phù the stars are lost, without a Hồn Phù the extra lines are; no progress bar is sent."
+  ]
+}

@@ -12,6 +12,7 @@ const OFFLINE = process.env.OFFLINE === "1";
 // Every MISS and every on-demand CDN fetch is remembered (batched writes, docs/ASSET-AUDIT.md).
 const cdnMisses = require("./assets/miss-log.cjs").fromEnv();
 const config = require("./config/index.cjs");
+const maintenance = require("./maintenance.cjs").createMaintenance();
 const { Budget } = require("./network/budget.cjs");
 const { Sessions } = require("./session/sessions.cjs");
 const { metrics, health } = require("./monitoring/metrics.cjs");
@@ -186,6 +187,7 @@ const server = http.createServer(async (req, res) => {
       let a = await sessions.get(b.token || bearer);
 
       if (p.endsWith("/login")) {
+        if (!maintenance.allowed(clientIp(req))) return json({ ok: false, error: maintenance.message }, 503);
         // Players arrive with a portal ticket. Name-only login exists for tests and offline dev (OPEN_LOGIN=1).
         a = typeof b.ticket === "string" ? await tickets.take(b.ticket) : config.openLogin ? b.account : undefined;
         if (!a && b.ticket === undefined && !config.openLogin) return json({ ok: false, error: "Vui lòng đăng nhập bằng tài khoản và mật khẩu." }, 401);
@@ -349,7 +351,7 @@ const speedGuard = require("./movement/move-speed-guard.cjs").createSpeedGuard({
 const walkGuard = require("./movement/walk-guard.cjs").createWalkGuard({ collision, send, speedGuard });
 // Dead-actor packet policy: while a player is dead, gameplay mutations are rejected. docs/PROTOCOL-DEAD-ACTOR.md.
 const deadPolicy = require("./gameplay/dead-policy.cjs")({ send });
-const gameplay = require("./gameplay/gameplay.cjs")({ send, clients, save, world, collision, scenes, roles:()=>db.roles, trainingDummy: process.env.TRAINING_DUMMY === "1", transfer: transferScene, landing: landingPoint, createRole });
+const gameplay = require("./gameplay/gameplay.cjs")({ send, clients, save, world, collision, scenes, roles:()=>db.roles, trainingDummy: process.env.TRAINING_DUMMY === "1", transfer: transferScene, landing: landingPoint, createRole, maintenance });
 // Walkable tile nearest the scene's first NPC (or its centre): where transfers and town revives land.
 function landingPoint(sceneId) {
   const dest=scenes.get(sceneId),map=collision.maps.get(sceneId);
@@ -373,10 +375,11 @@ const titles = require("./gameplay/titles.cjs")({send,roles:()=>db.roles,clients
 const titleTimer=setInterval(()=>titles.sync(),2000);titleTimer.unref();
 const ranking = require("./gameplay/ranking.cjs")({send, roles:()=>db.roles, clients, writeItem:gameplay.inventory.writeItem, power:r=>gameplay.power(r)});
 const appearance=require("./gameplay/appearance.cjs");
+const arrival=require("./gameplay/arrival.cjs");
 let accounts;
 const admin = require("./admin/http.cjs")({
   token: config.adminToken, allowRemote: config.adminRemote, local: config.adminLocal,
-  roles: () => db.roles, save, flush: () => checkpoint.flush(), scenes,
+  roles: () => db.roles, save, flush: () => checkpoint.flush(), scenes, bugReports: () => gameplay.bugReport.list(),
   init: r => gameplay.init(r), grant: (r, id, count) => gameplay.inventory.grant(r, id, count),
   online: r => { const ws = owners.get(r.id); return ws?.readyState === 1 ? ws : null; },
   // Same packets the game sends after a purchase or an equipment change.
@@ -394,7 +397,7 @@ const admin = require("./admin/http.cjs")({
     gameplay.tasks.sync(ws);
     gameplay.guild.login(ws);
     gameplay.jump.state(ws);                             // Ấn Lăng Ba and the jump pool
-    for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie,
+    for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie, gameplay.lianti, gameplay.equipSets, gameplay.guideSettings, gameplay.flashShop, gameplay.siegeHead, gameplay.chienHon, gameplay.thichKhach, gameplay.formation, gameplay.discord, gameplay.napTichLuy, gameplay.tenMau, gameplay.playerHead, gameplay.tieuPhi,
       gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
       gameplay.arena, gameplay.huashan, gameplay.flying, gameplay.amulet, gameplay.feast, gameplay.luckycard,
       gameplay.doiPhai, gameplay.honHoan, gameplay.lucLong, gameplay.thienPhu, gameplay.yuanpan, gameplay.vanBao,
@@ -439,8 +442,10 @@ const pingTimer = setInterval(() => {
 }, 5000);
 pingTimer.unref();
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 65536 });
-wss.on("connection", (ws) => {
+wss.on("connection", (ws, req) => {
   if (draining || clients.size >= config.maxConnections) { ws.close(1013, "Unavailable"); return; }
+  ws.ip = clientIp(req);
+  if (!maintenance.allowed(ws.ip)) { ws.close(1013, "Maintenance"); return; }
   ws.budget = new Budget(config.packetRate, config.packetBurst);
   clients.add(ws);
   ws.on("error", console.error);
@@ -449,6 +454,7 @@ wss.on("connection", (ws) => {
     if(ws.role)gameplay.social.logout(ws);
     if(ws.role)for(const m of [gameplay.mentor,gameplay.wedding,gameplay.arena,gameplay.huashan])m.logout(ws);
     if(ws.role)gameplay.questSpawns.logout(ws);
+    if(ws.role)gameplay.dazuo.stopped(ws);
     gameplay.meditation.stop(ws);
     gameplay.jump.stop(ws);
     gameplay.death.stop(ws);
@@ -502,6 +508,7 @@ wss.on("connection", (ws) => {
             w.u32(r.id).str(r.name).u8(r.sex).i32(r.body).f64(Date.now()).u8(0),
           );
           delete r.meditating;
+          delete r.dazuo;
           gameplay.init(r);
           gameplay.death.login(r);
           gameplay.instances.login(r);
@@ -509,6 +516,7 @@ wss.on("connection", (ws) => {
           gameplay.sheet(ws);
           gameplay.catalog(ws);
           gameplay.inventory.login(ws);
+          ws.arrival = 'login';
           enter(ws);
           continue;
         }
@@ -565,6 +573,7 @@ wss.on("connection", (ws) => {
           gameplay.dummy(ws);
           ws.entity = { id: r.id, scene: r.scene, x: r.x, y: r.y, peer: ws, write: w => writeEntity(w,r) };
           world.add(ws.entity);
+          arrival.arrived({ send, observers: e => world.observers(e) }, ws, ws.arrival); ws.arrival = null;
           gameplay.effects.restore(ws.entity);
           gameplay.effects.snapshot(ws, ws.entity);
           gameplay.combo.reset(ws,true);
@@ -579,7 +588,7 @@ wss.on("connection", (ws) => {
           gameplay.social.login(ws);
           gameplay.guild.login(ws);
           // Systems read out of the original client; each answers the panel's "request" op.
-          for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie,
+          for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie, gameplay.lianti, gameplay.equipSets, gameplay.guideSettings, gameplay.flashShop, gameplay.siegeHead, gameplay.chienHon, gameplay.thichKhach, gameplay.formation, gameplay.discord, gameplay.napTichLuy, gameplay.tenMau, gameplay.playerHead, gameplay.tieuPhi,
             gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
             gameplay.arena, gameplay.huashan]) m.login(ws);
           gameplay.pvp.login(ws);
@@ -667,6 +676,7 @@ wss.on("connection", (ws) => {
             r.scene = t.target;
             r.x = back?.x || Math.floor(dest.w / 2);
             r.y = back?.y || Math.floor(dest.h / 2);
+            ws.arrival = 'portal';
             enter(ws);
             save();
           }
@@ -694,7 +704,7 @@ async function bootstrap() {
   }
   const { JsonAccounts, MysqlAccounts } = require("./auth/accounts.cjs");
   accounts = sqlStore ? new MysqlAccounts(sqlStore.pool) : new JsonAccounts(() => db, save);
-  portal = require("./auth/portal.cjs").createPortal({
+  portal = require("./auth/portal.cjs").createPortal({ maintenance,
     accounts,
     sessions: portalSessions, remember: rememberTokens, tickets, server: sv, roles: () => db.roles,
   });

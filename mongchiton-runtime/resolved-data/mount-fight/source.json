@@ -1,0 +1,15 @@
+{
+  "about": "Fighting-mount packets recorded on the original game on 2026-12-06 by the auto page while the role trained at Chung Nam Sơn 2 (server/scripts/capture-ws.cjs), exported with capture-decode.cjs export and trimmed: every S2090, the S2091 Go and the owner's S214 casts of one minute (t 1503390-1560000), every Go with target 0, and the S2094 of the first 30 minutes. The Go packets belong to another player's mount nearby; they hold entity ids only, no names.",
+  "build": "c4e0fb041d42 (the live client). The 7c1bebf98598 main.js reads S2091 the same way (S.MountFightGo 0x82b: u32 owner, u32 target, i16 x, i16 y, u16 speed).",
+  "observed": [
+    "S2090 MountFightState for the recorded role is all zeros (it has no fighting mount).",
+    "Each S2091 Go comes in the same tick as an S214 cast of its owner, and names one of the monsters that cast hit, with that monster's tile and speed 170.",
+    "The target changes on nearly every Go (2679 changes in 2699); Go spacing is 0.7 s / 2.35 s / 4.4 s at the 10th / 50th / 90th percentile.",
+    "13 Go packets have target 0, speed 0 and a tile near the fight: the mount goes back to following its owner.",
+    "S2094 (owner, mount skill 54015) comes 43 times; no S2092 cast and no hit by the mount itself was recorded."
+  ],
+  "local": [
+    "A Go is sent when the owner's target changes, or again 2 s after the last Go to the same target.",
+    "Go 0 (with the owner's tile) is sent once the target is dead or gone and 3 s have passed without a new Go, or at once when the role has no fighting mount."
+  ]
+}

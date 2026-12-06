@@ -21,6 +21,9 @@ const wi=look.findIndex(e=>e.kind===1);if(wi>=0)look.splice(wi,1);if(carried)loo
 // model leaves the look unchanged.
 for(const e of [...gearLooks(role),...weaponLooks(role)])if(!look.some(v=>v.kind===e.kind))look.push(e);
 if(role.meditating)look.push({kind:7,avatar:1});
+// Đả tọa pairs (gameplay/dazuo.cjs): kind 20 song tu, 21 healing, 22 being healed, avatar = the partner id
+// (chunk-RULH24N7 gf: modes 2 / 3 / 4; read only while kind 7 is set).
+if(role.meditating&&role.dazuo?.partner)look.push({kind:role.dazuo.kind,avatar:role.dazuo.partner});
 return look}
 function gearLooks(role){const defs=gearDefs();return (role.inventory?.slots||[]).filter(it=>it.slot<100).map(it=>defs.get(it.id)).filter(d=>d?.look?.kind>0&&d.look.avatar>0).map(d=>({kind:d.look.kind,avatar:d.look.avatar}))}
 // A cung (bow) or ống tiêu (flute) lives in role.weapon (gameplay/weapon.cjs), not an equip slot.

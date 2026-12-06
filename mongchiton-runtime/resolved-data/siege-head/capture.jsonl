@@ -1,0 +1,6 @@
+{"meta":{"source":"Captured from the original game with server/scripts/capture-ws.cjs, cleaned by capture-decode.cjs export.","build":"c4e0fb041d42","started":"2026-12-05T19:34:35.535Z","ids":"1615,1616","redactedLiterals":3}}
+{"t":40360,"dir":"S","id":1616,"name":"p.Tax","hex":"000003e8"}
+{"t":40360,"dir":"S","id":1615,"name":"p.Head","hex":"00c65e6200c6c1b200087878787878787878"}
+{"t":1413622,"dir":"S","id":1615,"name":"p.Head","hex":"00c65e6200c6c1b200087878787878787878"}
+{"t":1468867,"dir":"S","id":1615,"name":"p.Head","hex":"00c65e6200c6c1b200087878787878787878"}
+{"t":1503390,"dir":"S","id":1615,"name":"p.Head","hex":"00c65e6200c6c1b200087878787878787878"}

@@ -1,0 +1,7 @@
+{"meta":{"source":"Captured from the original game with server/scripts/capture-ws.cjs, cleaned by capture-decode.cjs export.","build":"c4e0fb041d42","started":"2026-12-05T19:34:35.535Z","ids":"1944-1967","redactedLiterals":2}}
+{"t":40360,"dir":"S","id":1962,"name":"Ut.State","hex":"00000000000001000000000000000000"}
+{"t":40360,"dir":"S","id":1967,"name":"Ut.Marks","hex":"010000"}
+{"t":16199832,"dir":"C","id":1945,"name":"Ht.Reward","hex":"03"}
+{"t":16199839,"dir":"S","id":1964,"name":"Ut.Reward","hex":"03000025ec0000000a0000000a05001400004e20000800b401020000069100144ce1bba563205469e1bb8375205068e1bba56e6700004e22000f54c6b0c6a16e672044c6b0c6a16e67004d0092"}
+{"t":16250507,"dir":"C","id":1948,"name":"Ht.Bank","hex":""}
+{"t":16250513,"dir":"S","id":1965,"name":"Ut.Bank","hex":"000000000400000001000003f00000000a00000002000004cd0000000a00000003000004c60000000500000004000007fa0000000600"}
