@@ -1,0 +1,15 @@
+# Non-secret settings (.env.example lists them all). Secrets go in the mongchiton-secrets Secret
+# (see secret.example.yaml), never in this file or in git.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mongchiton-config
+data:
+  # 7c1bebf98598 (default mirror) or c4e0fb041d42 (the newer client build, baked into the image too).
+  CLIENT_BUILD: "c4e0fb041d42"
+  OFFLINE: "1"
+  MAX_CONNECTIONS: "500"
+  CHANNELS: "8"
+  SERVER_NO: "1"
+  # MAINTENANCE: "1"
+  # MAINTENANCE_IPS: "203.0.113.10"

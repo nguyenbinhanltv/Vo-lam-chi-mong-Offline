@@ -48,9 +48,17 @@ function publicOrigin(req) {
   if (!/^[A-Za-z0-9.-]+(:\d{1,5})?$|^\[[0-9a-fA-F:]+\](:\d{1,5})?$/.test(host)) return "";
   return (req.headers["x-forwarded-proto"] === "https" ? "https://" : "http://") + host;
 }
+// X-Real-IP is trusted from a local nginx, or with TRUST_PROXY=1 from any peer (a Kubernetes ingress
+// controller reaches the pod from its own address; deploy/k8s/networkpolicy.yaml lets only the ingress in).
+// A forwarded loopback address is never taken from a non-loopback peer, so the header cannot pass the
+// admin panel's loopback check.
+const TRUST_PROXY = process.env.TRUST_PROXY === "1";
+const LOOPBACK = /^(::ffff:)?127\.\d+\.\d+\.\d+$|^::1$/;
 function clientIp(req) {
   const remote = req.socket.remoteAddress || "";
-  const proxied = /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(remote) && req.headers["x-real-ip"];
+  const local = LOOPBACK.test(remote);
+  let proxied = (TRUST_PROXY || local) && req.headers["x-real-ip"];
+  if (proxied && !local && LOOPBACK.test(String(proxied).trim())) proxied = "";
   return String(proxied || remote).slice(0, 45);
 }
 const clients = new Set();
@@ -737,7 +745,8 @@ async function bootstrap() {
     accounts,
     sessions: portalSessions, remember: rememberTokens, tickets, server: sv, roles: () => db.roles,
   });
-  server.listen(Number(process.env.PORT || 3100), "127.0.0.1", () => {
+  // HOST: 127.0.0.1 by default (behind a local nginx); 0.0.0.0 in a container.
+  server.listen(Number(process.env.PORT || 3100), process.env.HOST || "127.0.0.1", () => {
     const port = process.env.PORT || 3100;
     console.log("Client local: http://localhost:" + port + "/choi/");
     if (admin.enabled) console.log("Trang quản trị: http://localhost:" + port + "/admin/" + (admin.open ? " (không cần mã, chỉ từ máy này)" : ""));

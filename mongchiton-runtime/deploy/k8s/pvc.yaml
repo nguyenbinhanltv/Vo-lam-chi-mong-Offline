@@ -1,0 +1,12 @@
+# The JSON state (characters, accounts), bug reports and CDN misses: server/storage in the pod.
+# ReadWriteOnce is enough: the server runs as exactly one replica.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongchiton-storage
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+  # storageClassName: longhorn   # Rancher's Longhorn, or leave out for the cluster default

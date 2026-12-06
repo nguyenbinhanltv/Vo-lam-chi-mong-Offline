@@ -1,0 +1,17 @@
+# kubectl apply -k deploy/k8s   (or import each file in Rancher: Workloads > Import YAML)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mongchiton
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - networkpolicy.yaml
+# Edit these two before applying: your registry image and tag.
+images:
+  - name: mongchiton
+    newName: registry.example.com/mongchiton
+    newTag: "1.0.0"

@@ -1,0 +1,22 @@
+# Only the ingress controller may reach the game port. The server trusts X-Real-IP (TRUST_PROXY=1), so
+# no other pod must be able to talk to it directly. Needs a CNI that enforces NetworkPolicy (Canal /
+# Calico on RKE2 do). Adjust the namespace label if your ingress controller lives elsewhere
+# (k3s Traefik: kube-system).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongchiton-from-ingress
+spec:
+  podSelector:
+    matchLabels: { app: mongchiton }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system   # RKE2 runs rke2-ingress-nginx here
+      ports:
+        - { protocol: TCP, port: 3100 }

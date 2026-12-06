@@ -1,0 +1,56 @@
+# One replica only: the world, AOI and combat live in the process memory; two pods would be two
+# separate worlds writing the same state. Recreate (not RollingUpdate) so the old pod flushes its
+# state and releases the volume before the new one starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongchiton
+  labels: { app: mongchiton }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: mongchiton }
+  template:
+    metadata:
+      labels: { app: mongchiton }
+    spec:
+      # SIGTERM: the server stops accepting, drains, writes the state and exits.
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        fsGroup: 1000          # the image runs as user node (uid 1000); lets it write the volume
+      imagePullSecrets:
+        - name: registry-credentials   # remove if the registry is public
+      containers:
+        - name: server
+          image: mongchiton
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 3100 }
+          env:
+            - { name: HOST, value: "0.0.0.0" }
+            - { name: PORT, value: "3100" }
+            - { name: TRUST_PROXY, value: "1" }
+          envFrom:
+            - configMapRef: { name: mongchiton-config }
+            - secretRef: { name: mongchiton-secrets }   # required: holds ADMIN_TOKEN
+          volumeMounts:
+            - { name: storage, mountPath: /app/server/storage }
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            failureThreshold: 60     # up to 5 min to load the data on a cold start
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 2Gi }
+      volumes:
+        - name: storage
+          persistentVolumeClaim: { claimName: mongchiton-storage }

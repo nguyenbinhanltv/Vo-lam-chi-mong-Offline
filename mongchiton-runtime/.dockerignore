@@ -1,0 +1,12 @@
+node_modules
+.git
+.local
+.runtime
+server/storage
+server/tests
+docs
+deploy
+**/*.log
+.env
+.env.*
+!.env.example
