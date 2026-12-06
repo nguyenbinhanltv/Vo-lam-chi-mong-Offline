@@ -23,7 +23,7 @@ spec:
         - name: registry-credentials   # remove if the registry is public
       containers:
         - name: migrate
-          image: docker.io/nguyenbinhanltv/vo-lam-chan-menh:1.0.1   # the same image and tag as kustomization.yaml
+          image: docker.io/nguyenbinhanltv/vo-lam-chan-menh:1.0.2   # the same image and tag as kustomization.yaml
           env:
             - { name: IMPORT_STATE, value: "0" }   # "1": also import server/storage/state.json (empty DB only)
             - name: MYSQL_URL

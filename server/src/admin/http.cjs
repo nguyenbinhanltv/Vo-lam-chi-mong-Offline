@@ -306,6 +306,10 @@ module.exports = function createAdmin({
   async function handle(req, res, p, ip) {
     if (p !== '/admin' && !p.startsWith('/admin/') && !p.startsWith('/admin-api/')) return false;
     if (!enabled) { res.writeHead(404); res.end('Not found'); return true; }
+    // p is the WHATWG-normalized path ('\' becomes '/', dot segments collapse), but a proxy matches the raw
+    // path: "/x\..\admin-api/me" misses the basic-auth ingress for /admin-api yet normalizes into it here.
+    // Serve the panel only for a request whose raw path is already its own normal form.
+    if (String(req.url || '').split('?')[0] !== p) { res.writeHead(400); res.end('Bad request'); return true; }
     if (p === '/admin') { res.writeHead(301, { Location: '/admin/' }); res.end(); return true; }
     if (p === '/admin/') {
       res.writeHead(200, {
