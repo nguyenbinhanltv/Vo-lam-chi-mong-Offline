@@ -1,4 +1,4 @@
-# Game server image for Kubernetes (docs/DEPLOY-K8S.md). Build context: mongchiton-runtime/.
+# Game server image for Kubernetes (docs/DEPLOY-K8S.md). Build context: the repository root.
 # The mirrored client is baked in (several GB), so the image is large but needs no volume for it.
 FROM node:24-bookworm-slim
 

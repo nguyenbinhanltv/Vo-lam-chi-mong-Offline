@@ -8,7 +8,7 @@ Server tự dựng cho client H5 Mộng Chí Tôn (bản build `7c1bebf98598`). 
 | `client/` | Bản sao client web gốc, phục vụ nguyên trạng (không sửa) |
 | `resolved-data/` | Dữ liệu thế giới mà server cần: scene, địa hình, quái, bãi quái, nhiệm vụ, mall, thú cưỡi |
 
-Kiến trúc và chi tiết bên trong: xem [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (tiếng Việt) và [`server/README.md`](server/README.md) (tiếng Việt).
+Kiến trúc và chi tiết bên trong: xem [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) (tiếng Việt) và [`server/README.md`](../server/README.md) (tiếng Việt).
 
 ## Yêu cầu
 
@@ -119,7 +119,7 @@ Mọi script đều nằm trong `server/scripts/`. `migrate`, `import-state` và
 | `make-vip.cjs <account-or-name>` | Cấp cho một nhân vật gói VIP của admin (xem bên dưới) |
 | `client-data.cjs [table.json]` | Giải mã các bảng dữ liệu `.vres` của client ra `resolved-data/client-data/` |
 | `fetch-assets.cjs [--dry-run\|--verify\|--only=<loại>]` | Liệt kê mọi tài nguyên bản client này có thể yêu cầu (bản đồ, avatar, nhạc, art, icon, UI, bảng dữ liệu) và tải phần còn thiếu từ CDN gốc về `client/`. Tối đa 6 kết nối, tải tiếp được. File CDN không có ghi ở `resolved-data/cdn-absent.json` |
-| `decode-chunk.cjs <chunk.js> [n]` | Giải mã bảng chuỗi của một chunk client đã bị làm rối, in ra JSON chỉ số → chuỗi (xem [`docs/CLIENT-CHUNKS.md`](docs/CLIENT-CHUNKS.md)) |
+| `decode-chunk.cjs <chunk.js> [n]` | Giải mã bảng chuỗi của một chunk client đã bị làm rối, in ra JSON chỉ số → chuỗi (xem [`docs/CLIENT-CHUNKS.md`](CLIENT-CHUNKS.md)) |
 
 <a id="admin-panel"></a>
 
@@ -190,7 +190,7 @@ journalctl -u mongchiton -f
 ```
 
 `deploy/mongchiton.service`:
-- Chạy `node server/index.cjs` từ `/root/vlcm/mongchiton-runtime` ở cổng 3100. Nó đọc các giá trị ghi đè tuỳ chọn từ `/etc/mongchiton.env`.
+- Chạy `node server/index.cjs` từ `/root/vlcm` ở cổng 3100. Nó đọc các giá trị ghi đè tuỳ chọn từ `/etc/mongchiton.env`.
 - Cho 30 giây để dừng (`TimeoutStopSec=30`). Khi nhận SIGTERM, server rút dần kết nối trong tối đa 5 giây rồi ghi lần lưu cuối.
 - Tự khởi động lại khi lỗi.
 - Chạy bằng root, vì bản checkout nằm trong `/root` (quyền 0700). Service chạy trong sandbox (`ProtectSystem=strict`, `ProtectHome=read-only`, `NoNewPrivileges`, ...). Chỉ hai đường dẫn được phép ghi: `server/storage/` (state) và `client/cdn-mct.tepaylink.vn/h5/` (server cache vào đó những file CDN còn thiếu trên máy).

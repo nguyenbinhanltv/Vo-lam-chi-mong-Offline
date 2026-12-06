@@ -1,16 +1,15 @@
-mongchiton-runtime.zip
 node_modules/
-mongchiton-runtime/server/storage/backups/*.sql
+server/storage/backups/*.sql
 .runtime/
 .local/
-mongchiton-runtime/server/storage/**/*.json
-mongchiton-runtime/server/storage/**/*.tmp
+server/storage/**/*.json
+server/storage/**/*.tmp
 .claude/worktrees/
 
 # Raw traffic captures (tickets, tokens, other players): never commit
-mongchiton-runtime/server/storage/captures/
+server/storage/captures/
 
 # Local preview config (Claude desktop)
 .claude/launch.json
 # Kubernetes secret with real values (deploy/k8s/secret.example.yaml is the template)
-mongchiton-runtime/deploy/k8s/secret.yaml
+deploy/k8s/secret.yaml

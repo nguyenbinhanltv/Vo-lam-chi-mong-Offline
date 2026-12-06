@@ -58,7 +58,7 @@ Dừng server bằng **Ctrl+C**. Lần chạy sau dùng lại đúng lệnh `run
 2. **Thư viện:** chạy `npm ci` ở lần đầu, và chỉ chạy lại khi `package-lock.json` thay đổi.
 3. **Dữ liệu:** lưu nhân vật vào `.local/state.json`. Không dùng MySQL hay Redis và không đụng tới `server/storage/state.json` trong repo. Không cần cấu hình database, Redis hay nginx.
 4. **Trình duyệt:** tự mở khi server đã sẵn sàng.
-5. **Admin:** bật trang `/admin/` không cần mã (`ADMIN_LOCAL=1`). Trang chỉ nhận truy cập từ chính máy này. Chi tiết ở [Admin panel](mongchiton-runtime/README.md#admin-panel).
+5. **Admin:** bật trang `/admin/` không cần mã (`ADMIN_LOCAL=1`). Trang chỉ nhận truy cập từ chính máy này. Chi tiết ở [Admin panel](docs/SETUP.md#admin-panel).
 
 Bản client trong repo đã có đủ file đồ hoạ (khoảng 680 MB: bản đồ, nhân vật, hiệu ứng, nhạc, giao diện). Lần chạy đầu chỉ cần internet để tải Node.js và các gói npm; sau đó game chạy hoàn toàn offline. Thêm `-Offline` / `--offline` nếu muốn chắc chắn server không bao giờ gọi ra CDN gốc.
 
@@ -106,24 +106,23 @@ Còn thiếu (cần bảng dữ liệu của server gốc, không có trong clie
 
 ## Cấu trúc repo
 
-Toàn bộ mã nằm trong [`mongchiton-runtime/`](mongchiton-runtime/):
+Mã nằm ngay ở gốc repo:
 
 | Đường dẫn | Nội dung |
 |---|---|
-| [`server/`](mongchiton-runtime/server/) | Backend Node.js (CommonJS, không cần build): HTTP + WebSocket, gameplay, đăng nhập, lưu trữ, test |
-| [`client/`](mongchiton-runtime/client/) | Client web gốc và file CDN, phục vụ nguyên trạng (không sửa) |
-| [`resolved-data/`](mongchiton-runtime/resolved-data/) | Dữ liệu thế giới lấy từ game gốc: bản đồ, địa hình, quái, điểm xuất hiện, nhiệm vụ, cửa hàng, thú cưỡi |
-| [`deploy/`](mongchiton-runtime/deploy/) | Triển khai production: systemd unit, cấu hình MySQL / Redis / nginx, `setup-stack.sh` |
-| [`docs/ARCHITECTURE.md`](mongchiton-runtime/docs/ARCHITECTURE.md) | Kiến trúc và vận hành |
+| [`server/`](server/) | Backend Node.js (CommonJS, không cần build): HTTP + WebSocket, gameplay, đăng nhập, lưu trữ, test |
+| [`client/`](client/) | Client web gốc và file CDN, phục vụ nguyên trạng (không sửa) |
+| [`resolved-data/`](resolved-data/) | Dữ liệu thế giới lấy từ game gốc: bản đồ, địa hình, quái, điểm xuất hiện, nhiệm vụ, cửa hàng, thú cưỡi |
+| [`deploy/`](deploy/) | Triển khai production: systemd unit, cấu hình MySQL / Redis / nginx, `setup-stack.sh` |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Kiến trúc và vận hành |
 
-`run.bat` / `run.sh` chỉ dùng để chạy trên máy cá nhân. Chúng **không** chạy `deploy/setup-stack.sh` và không cài MySQL, Redis hay nginx. Cách dựng server production có trong [`mongchiton-runtime/README.md`](mongchiton-runtime/README.md#production-stack).
+`run.bat` / `run.sh` chỉ dùng để chạy trên máy cá nhân. Chúng **không** chạy `deploy/setup-stack.sh` và không cài MySQL, Redis hay nginx. Cách dựng server production có trong [`docs/SETUP.md`](docs/SETUP.md#production-stack).
 
 ## Chạy thủ công (không dùng script)
 
 Cần Node.js 20 trở lên:
 
 ```bash
-cd mongchiton-runtime
 npm ci
 OPEN_LOGIN=1 npm start        # http://127.0.0.1:3100/choi/  (vào bằng tên, không cần tài khoản)
 npm test                      # 574 test (node:test)
@@ -133,13 +132,13 @@ Không có `OPEN_LOGIN=1` thì người chơi đăng ký ở `/dang-ky/` và đ�
 
 ## Tài liệu
 
-- [`mongchiton-runtime/README.md`](mongchiton-runtime/README.md): cài đặt, hệ thống production, tài khoản và đăng nhập, trang admin, các script, lưu ý bảo mật, changelog (tiếng Việt).
-- [`mongchiton-runtime/docs/ARCHITECTURE.md`](mongchiton-runtime/docs/ARCHITECTURE.md): tầng HTTP, giao thức, mã gói tin, gameplay, lưu trữ.
-- [`mongchiton-runtime/server/README.md`](mongchiton-runtime/server/README.md): bố cục server và quy tắc dữ liệu quái.
-- [`mongchiton-runtime/CLAUDE.md`](mongchiton-runtime/CLAUDE.md): quy ước khi sửa code (tiếng Anh).
+- [`docs/SETUP.md`](docs/SETUP.md): cài đặt, hệ thống production, tài khoản và đăng nhập, trang admin, các script, lưu ý bảo mật, changelog (tiếng Việt).
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): tầng HTTP, giao thức, mã gói tin, gameplay, lưu trữ.
+- [`server/README.md`](server/README.md): bố cục server và quy tắc dữ liệu quái.
+- [`CLAUDE.md`](CLAUDE.md): quy ước khi sửa code (tiếng Anh).
 
 ## Ghi chú
 
 - **Repo này công khai.** Repo có chứa khoá tài nguyên của client (`server/config/resources.json`), vì server cần nó lúc đăng nhập. Bản lưu nhân vật trong `server/storage/` không còn được đưa vào git từ 2026-12-04, nhưng các bản cũ vẫn nằm trong lịch sử git. Mật khẩu MySQL/Redis của production chỉ nằm trong `/etc/mongchiton.env` trên server, không có trong git.
-- `node_modules/`, `.runtime/`, `.local/`, `mongchiton-runtime.zip`, mọi file trong `server/storage/` và `.claude/worktrees/` không được đưa vào git.
+- `node_modules/`, `.runtime/`, `.local/`, mọi file trong `server/storage/` và `.claude/worktrees/` không được đưa vào git.
 - Đã thử từ máy trắng trên Windows 11 (`run.bat`) và Ubuntu 24.04 chưa cài Node.js (`run.sh`). Trên cả hai: đăng ký → đăng nhập portal → vào game → tạo nhân vật đều chạy và được lưu vào `.local/state.json`.

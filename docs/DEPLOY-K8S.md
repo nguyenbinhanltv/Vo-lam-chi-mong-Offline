@@ -35,7 +35,7 @@ Two server settings exist for containers:
 
 ## 1. Build and push the image
 
-The image holds the whole client mirror, so it is several GB. Build it on a machine with Docker and enough disk. Run from `mongchiton-runtime/`:
+The image holds the whole client mirror, so it is several GB. Build it on a machine with Docker and enough disk. Run from the repository root:
 
 ```bash
 docker build -t registry.example.com/mongchiton:1.0.0 .
@@ -76,7 +76,7 @@ Rancher UI, on the target cluster:
    5. `ingress.yaml`
    6. `networkpolicy.yaml`: it admits only pods labelled `app.kubernetes.io/name: ingress-nginx` (namespace `ingress-nginx`) or `rke2-ingress-nginx` (namespace `kube-system`). Check yours with `kubectl get pods -A --show-labels | grep ingress` and adjust.
 
-   With `kubectl` configured (Rancher → cluster → Download KubeConfig), the same is one command run from `mongchiton-runtime/`:
+   With `kubectl` configured (Rancher → cluster → Download KubeConfig), the same is one command run from the repository root:
 
    ```bash
    kubectl apply -k deploy/k8s

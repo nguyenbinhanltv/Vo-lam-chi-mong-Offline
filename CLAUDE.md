@@ -8,7 +8,7 @@ A local server for the H5 MMO client "Mộng Chí Tôn". The `client/` tree is a
 
 ## Commands
 
-Run all commands from this directory (`mongchiton-runtime/`). CommonJS only (`.cjs`), no build step, no linter.
+Run all commands from the repository root. CommonJS only (`.cjs`), no build step, no linter.
 
 Requires Node.js ≥ 20. In production the server runs as the systemd service `mongchiton` behind nginx. It uses MySQL (characters, authoritative) and Redis (sessions), with credentials in `/etc/mongchiton.env`, never in git. Provisioning and configs live in `deploy/`; `deploy/setup-stack.sh` is idempotent. `server/storage/` is not tracked in git; locally it holds the JSON state when `MYSQL_URL` is unset. For experiments, run a separate instance with its own `PORT` and `STATE_FILE` and `MYSQL_URL=` `REDIS_URL=` empty, and don't touch the live DB. Write new docs in English. Don't put the production server's address, account names or other host-specific details in the repository: it is public.
 

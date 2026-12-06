@@ -2,7 +2,7 @@
 //   var p=Object[e(0x143)]({'Open':0x2e4,'Biguan':0x2e8,...})
 // and prints each entry as name, decimal id, hex id, chunk file and enum variable.
 //
-// Usage (from mongchiton-runtime/):
+// Usage (from the repository root):
 //   node ../.claude/skills/decode-client-feature/scripts/find-opcodes.cjs [filter] [--src <dir>] [--json]
 //   filter: case-insensitive substring of the entry name, OR a decimal/hex id (e.g. 744, 0x2e8)
 // Default --src is the mirrored build 7c1bebf98598.
@@ -20,7 +20,7 @@ for (let i = 0; i < args.length; i++) {
   else filter = args[i];
 }
 if (!fs.existsSync(src)) {
-  console.error(`source dir not found: ${src} (run from mongchiton-runtime/ or pass --src)`);
+  console.error(`source dir not found: ${src} (run from the repository root or pass --src)`);
   process.exit(1);
 }
 

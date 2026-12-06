@@ -26,7 +26,7 @@ $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest is very slow with
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $Root    = $PSScriptRoot
-$App     = Join-Path $Root 'mongchiton-runtime'
+$App     = $Root
 $Runtime = Join-Path $Root '.runtime'
 $Data    = Join-Path $Root '.local'
 $NodeDir = Join-Path $Runtime 'node'
