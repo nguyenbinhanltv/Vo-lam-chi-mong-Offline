@@ -202,14 +202,18 @@ code the same way the EXP and respawn formulas are:
 6. **Arrows**: op 4 moves the whole bag stack of that arrow id into the quiver slot and op 5 returns
    it; the original per-shot consumption is not captured.
 
-### Items still missing from `inventory.cjs`
+### Item catalog
 
-`1201`, `1227`, `9104`, `9105`, `9141` and `9142` already exist in the catalog, so Ám khí training,
-Ám khí upgrades, Cung upgrades and Ống Tiêu training all work today. These do not exist yet, so the
-paths that need them refuse with "Không đủ …" until someone adds definitions: `9107` (Bia Thần Kỳ),
-`9298` (Nguyên liệu cao cấp), `9393` (Long Thú Cân Thần), `9654` (Đá Mở Khóa Ám Khí), the 18 arrows
-`31101`–`31306`, the 7 bí kíp, the 8 bow items `114101`–`114801` and the 7 flute items
-`118101`–`118701`.
+Every item these paths spend or grant is now in the runtime catalog (`inventory.cjs`, through the
+publisher layer and `server/data/item-assets.json`):
+
+- the materials `1201`, `1227`, `9104`, `9105`, `9107` (Bia Thần Kỳ), `9141`, `9142`, `9298` (Nguyên
+  liệu cao cấp), `9393` (Long Thú Cân Thần) and `9654` (Đá Mở Khóa Ám Khí);
+- the 18 arrows `31101`–`31306`;
+- the 8 bows `114101`–`114801` and the 7 flutes `118101`–`118701`.
+
+This section used to list most of them as missing. That was before the publisher catalog
+(docs/PUBLISHER-DATA.md) was merged. The bí kíp ids were not re-checked one by one.
 
 ## Integration checklist
 
