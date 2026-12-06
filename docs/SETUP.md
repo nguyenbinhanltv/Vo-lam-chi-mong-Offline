@@ -104,6 +104,7 @@ Client đi kèm đã có sẵn trọn bộ luồng portal của nhà phát hành
 - **Giới hạn tần suất** (trong bộ nhớ, theo từng process): 10 lần đăng nhập sai cho mỗi cặp tài khoản+IP và 60 lần cho mỗi IP trong 15 phút, sau đó trả HTTP 429 kèm `Retry-After`. Đăng ký bị giới hạn 5 lần mỗi IP mỗi giờ. IP của client lấy từ `X-Real-IP` của nginx, và chỉ được tin khi request đến từ loopback.
 - **Token nằm ở đâu:** session portal, đăng nhập được ghi nhớ và ticket được lưu trong Redis dưới tiền tố `mct:portal:`, `mct:remember:` và `mct:ticket:` (key là SHA-256 của token), hoặc lưu trong bộ nhớ khi không cấu hình Redis.
 - **URL tuyệt đối:** client chỉ đi theo URL tuyệt đối của portal và của game, nên `vlcm.client.json` (`portal`) và các mục server trong portal (`page`, `http`) được dựng từ header `Host` và `X-Forwarded-Proto` của request.
+- **Logo:** logo của dự án ("Mặc Long") nằm ở `server/public/brand/`. `server/src/brand.cjs` trả các file này thay cho logo `img/brand/logo-vlcm-origin*.webp` của nhà phát hành (cả hai build), cho `/favicon.ico` và `/apple-touch-icon.png`, và phục vụ chúng ở `/brand/*`. `BRAND=0` trả lại logo gốc. Xem `docs/LOGO-REPLACEMENT.md`.
 - **Nút đăng ký:** nút "Đăng ký" có sẵn trong portal trỏ về trang của nhà phát hành. Server thay đúng chuỗi đó trong bảng chuỗi đã bị làm rối (`server/src/auth/client-strings.cjs`) thành `/dang-ky/` ngay khi phục vụ file JS. Các file trong `client/` không bị sửa.
 
 ## Script

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Đăng ký tài khoản · Võ Lâm Chân Mệnh</title>
-<link rel="icon" href="/portal-theme/icon-32.png" type="image/png">
-<link rel="apple-touch-icon" href="/portal-theme/icon-180.png">
+<link rel="icon" href="/brand/icon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="/brand/icon-180.png">
 <style>
   /* Same look as the themed portal (server/public/portal-theme/theme.css, "Tứ Phái Bảng").
      Images come from /portal-theme/ and the mirrored CDN; with PORTAL_THEME=0 the page falls
@@ -68,15 +68,10 @@
   }
   .brand {
     grid-column: 1 / -1; justify-self: start;
-    display: flex; align-items: center; gap: 14px;
-    padding: 8px 18px 8px 10px; border-radius: 14px;
-    color: #fff; text-decoration: none;
-    background: rgba(20, 18, 26, .72);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    display: block; line-height: 0;
   }
-  .brand img { width: 56px; height: 56px; }
-  .brand b { display: block; font: 700 22px/1.15 var(--display); letter-spacing: .4px; text-shadow: 0 2px 10px rgba(0, 0, 0, .65); }
-  .brand small { display: block; margin-top: 3px; font: 500 12px/1.2 var(--sans); letter-spacing: .6px; color: #d9d4e4; }
+  /* The project's wordmark (server/public/brand/, docs/LOGO-REPLACEMENT.md). */
+  .brand img { width: min(260px, 24vw); height: auto; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .55)); }
   .card {
     grid-column: 2; align-self: center;
     position: relative; overflow: hidden;
@@ -142,7 +137,7 @@
   .foot a { color: #2f6fb0; font-weight: 700; text-decoration: none; }
   .foot a:hover { text-decoration: underline; }
   .done { text-align: center; display: grid; gap: 16px; padding-top: 6px; }
-  .done .seal { width: 88px; height: 88px; margin: 0 auto; background: url("/portal-theme/icon-256.png") center / contain no-repeat; filter: drop-shadow(0 10px 18px rgba(22, 20, 27, .3)); }
+  .done .seal { width: 88px; height: 88px; margin: 0 auto; background: url("/brand/icon-256.png") center / contain no-repeat; filter: drop-shadow(0 10px 18px rgba(22, 20, 27, .3)); }
   .done p { margin: 0; color: var(--ink-soft); }
   .done strong { color: var(--ink); }
   .spinner { width: 16px; height: 16px; border: 2px solid #ffffff80; border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
@@ -155,16 +150,14 @@
   }
   @media (max-width: 560px) {
     body::before, body::after { display: none; }
-    .brand b { font-size: 18px; }
-    .brand img { width: 44px; height: 44px; }
+    .brand img { width: min(150px, 38vw); }
   }
 </style>
 </head>
 <body>
 <div class="stage">
   <a class="brand" href="/">
-    <img src="/portal-theme/icon-256.png" alt="">
-    <span><b>Võ Lâm Chân Mệnh</b><small>mongchiton.alandev.io.vn</small></span>
+    <img src="/brand/logo-400.webp" srcset="/brand/logo-400.webp 400w, /brand/logo-800.webp 800w" sizes="260px" width="400" height="308" alt="Võ Lâm Chân Mệnh">
   </a>
   <main class="card" aria-labelledby="title">
     <section id="register">

@@ -58,6 +58,7 @@ PORT=32180 STATE_FILE=/tmp/mct-staging.json node server/index.cjs  # isolated in
 - Item records: write any item instance with `inventory.writeInstanceTail(w, it)` (stars/opts/gems/innate/ascend tail). `economy-wire.writeRecord` (trade/mail/stall) already does; a hand-rolled tail drops forge state.
 - Local catalog items (no captured record) live in the `localDefs` list in `inventory.cjs`; give them a comment saying which fields are sourced and which are local.
 - `src/client-patches.cjs`: exact-string, serve-time patches of mirrored client files (never edit `client/`). Off with `CLIENT_PATCHES=0`. `src/mobtalk.cjs` + `src/assets/resenc.cjs` re-encrypt a merged `data/mobtalk.json`/`mobs.json` the same way; off with `MOBTALK_EXTRA=0`.
+- `src/brand.cjs`: the project's logo ("Mặc Long", files in `server/public/brand/`) answers the publisher's `img/brand/logo-vlcm-origin{,-800,-400}.webp` for both builds, plus `/favicon.ico`, `/apple-touch-icon.png` and `/brand/*`, before the static handler. Off with `BRAND=0`. Keep the 1999:1541 canvas; `source-*.png` are the masters. docs/LOGO-REPLACEMENT.md.
 - `world/scene-layers.cjs`: optional extra scenes/terrain (`SCENE_LAYER_DIR`, `SCENE_MAP_LAYER_DIR`); the base 144 scenes never change.
 - `gameplay/unlocks.cjs` sends the S1190 feature list; a panel that "needs a quest" is usually a feature id left closed there.
 - Dungeon floors with no verified monsters borrow real monsters from earlier floors (`instances.json` `floorMonsters`, `borrowRamp`), a deliberate user decision recorded as local.

@@ -90,7 +90,10 @@ html, body { background: var(--t-page); }
 }
 .pt-card.pt-card-servers { width: auto; justify-self: stretch; }
 
-/* ---- Brand: project icon + wordmark (the original publisher logo image is hidden) ---- */
+/* ---- Brand: the project's logo (src/brand.cjs serves it in place of the publisher's image) ----
+   The portal's own .pt-logo <img> already loads img/brand/logo-vlcm-origin*.webp, which the server
+   answers with the "Võ Lâm Chân Mệnh" wordmark, so it is shown as is. The title stays for screen
+   readers only. */
 .pt-brand {
   grid-column: 1 / -1;
   align-items: center;
@@ -99,38 +102,21 @@ html, body { background: var(--t-page); }
   padding: var(--t-brand-pad, 0);
   border-radius: var(--t-radius);
   background: var(--t-brand-plate, none);
-  -webkit-backdrop-filter: var(--t-card-filter, none);
-  backdrop-filter: var(--t-card-filter, none);
 }
-.pt-brand::before {
-  content: "";
-  flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--t-icon-radius, 14px);
-  background: var(--t-icon) center / cover no-repeat;
-  box-shadow: var(--t-icon-shadow, 0 6px 18px rgba(0, 0, 0, .25));
-}
-.pt-brand .pt-logo { display: none; }
-.pt-brand .pt-title {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip: auto;
-  margin: 0;
-  font: 700 22px/1.15 var(--t-display);
-  letter-spacing: .4px;
-  color: var(--t-brand-ink);
-  text-shadow: var(--t-brand-shadow, none);
-}
-.pt-brand .pt-title::after {
-  content: var(--t-domain, "mongchiton.alandev.io.vn");
+/* Wins over portal.css's per-layout widths (.pt-tight 130px etc.), which were sized for the old logo:
+   the dragon wordmark needs more room for its lettering to read at the same size. */
+.pt-layout .pt-brand .pt-logo {
   display: block;
-  margin-top: 3px;
-  font: 500 12px/1.2 var(--t-sans);
-  letter-spacing: .6px;
-  color: var(--t-brand-muted);
+  width: var(--t-logo-width, clamp(150px, 19vw, 300px));
+  filter: var(--t-logo-filter, drop-shadow(0 6px 18px rgba(0, 0, 0, .55)));
+}
+.pt-brand .pt-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .pt-brand .pt-age {
   order: 3;
@@ -259,8 +245,7 @@ html, body { background: var(--t-page); }
   .pt-stage::after { background-position: 0 0, 0 0, right 22vw top 14vh, right -10vw top 10vh; }
   .pt-layout { grid-template-columns: 1fr; }
   .pt-card { grid-column: 1; }
-  .pt-brand::before { width: 44px; height: 44px; }
-  .pt-brand .pt-title { font-size: 18px; }
+  .pt-layout .pt-brand .pt-logo { width: var(--t-logo-width-sm, min(170px, 42vw)); }
   .pt-brand .pt-age { width: 120px; }
   .pt-card { padding: 20px 18px 16px; }
 }
