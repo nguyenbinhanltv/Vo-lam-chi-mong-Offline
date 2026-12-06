@@ -9,8 +9,9 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-body-size: "1m"
-    # HTTPS with cert-manager (if installed): uncomment and keep the tls block below.
-    # cert-manager.io/cluster-issuer: letsencrypt-prod
+    # HTTPS: the cluster's existing cert-manager ClusterIssuer letsencrypt-prod issues the certificate for
+    # the tls hosts below into the secret mongchiton-tls and renews it. Change the name if yours differs.
+    cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
   ingressClassName: nginx
   rules:
