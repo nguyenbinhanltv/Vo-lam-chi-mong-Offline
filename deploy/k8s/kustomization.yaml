@@ -10,8 +10,8 @@ resources:
   - service.yaml
   - ingress.yaml
   - networkpolicy.yaml
-# Edit these two before applying: your registry image and tag.
+# The image CI pushes to Docker Hub (.github/workflows/docker-image.yml); bump newTag per release.
 images:
   - name: mongchiton
-    newName: registry.example.com/mongchiton
+    newName: docker.io/nguyenbinhanltv/vo-lam-chan-menh
     newTag: "1.0.0"
