@@ -2,7 +2,9 @@
 // - Disabled (404) unless ADMIN_TOKEN is set to at least 16 characters, or ADMIN_LOCAL=1.
 // - Only loopback clients by default: the site is plain HTTP, so the token must not cross the
 //   network. Behind nginx, the client is X-Real-IP. Remote use: SSH tunnel, or ADMIN_REMOTE=1.
-// - Requests carry "Authorization: Bearer <ADMIN_TOKEN>"; 10 failures per IP per 15 minutes → 429.
+// - Requests carry the token in "X-VLCM-Admin-Token: <ADMIN_TOKEN>" (the page) or "Authorization: Bearer
+//   <ADMIN_TOKEN>" (scripts); 10 failures per IP per 15 minutes → 429. The page leaves Authorization alone so
+//   an ingress can put HTTP basic auth in front of /admin and /admin-api (deploy/k8s/ingress-admin.yaml).
 // - ADMIN_LOCAL=1 (run.sh / run.bat): no token. Ignored together with ADMIN_REMOTE=1. Without a
 //   secret, the browser is the attack surface, so the Host must be localhost (DNS rebinding).
 // - Every API request needs the X-VLCM-Admin header: a cross-site page cannot add it without a
@@ -29,6 +31,7 @@ const MIN_TOKEN = 16;
 const LOOPBACK = /^(::ffff:)?127\.\d+\.\d+\.\d+$|^::1$/;
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i;
 const HEADER = 'x-vlcm-admin';
+const TOKEN_HEADER = 'x-vlcm-admin-token';
 const RELOGIN_NOTICE = 'Nhân vật vừa được quản trị viên cập nhật. Vui lòng vào lại game.';
 const digest = s => crypto.createHash('sha256').update(String(s)).digest();
 const skillById = new Map(skills.map(s => [s.id, s]));
@@ -140,6 +143,8 @@ module.exports = function createAdmin({
   }
 
   function bearer(req) {
+    const own = req.headers[TOKEN_HEADER];
+    if (typeof own === 'string' && own) return own;
     const header = String(req.headers.authorization || '');
     return header.startsWith('Bearer ') ? header.slice(7) : '';
   }

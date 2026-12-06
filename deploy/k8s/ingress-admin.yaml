@@ -1,0 +1,34 @@
+# The admin panel (/admin/ page, /admin-api/* JSON) on the public domain, behind HTTP basic auth.
+# ingress-nginx merges this with ingress.yaml for the same host; these longer paths win over "/".
+# Two locks: the basic-auth user/password here (secret mongchiton-admin-auth, created by hand, see
+# docs/DEPLOY-K8S.md section 4), then ADMIN_TOKEN on the page. The page sends its token in
+# X-VLCM-Admin-Token, so the browser's basic-auth Authorization header passes through untouched.
+# Needs ADMIN_REMOTE=1 (configmap.yaml) and HTTPS. Without the secret, nginx answers 503 for these paths.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mongchiton-admin
+  annotations:
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: mongchiton-admin-auth
+    nginx.ingress.kubernetes.io/auth-realm: "Quan tri"
+    # Optional: also limit the panel to your own addresses.
+    # nginx.ingress.kubernetes.io/whitelist-source-range: "203.0.113.10/32"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: game.example.com
+      http:
+        paths:
+          - path: /admin
+            pathType: Prefix
+            backend:
+              service: { name: mongchiton, port: { name: http } }
+          - path: /admin-api
+            pathType: Prefix
+            backend:
+              service: { name: mongchiton, port: { name: http } }
+  # Same host and secret as ingress.yaml, which carries the cert-manager annotation and owns the certificate.
+  tls:
+    - hosts: [game.example.com]
+      secretName: mongchiton-tls

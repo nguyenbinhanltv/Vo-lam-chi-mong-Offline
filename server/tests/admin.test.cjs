@@ -522,6 +522,9 @@ test('admin HTTP: auth, loopback only, edits persist, online player refreshed or
     assert.equal((await admin('me', null, { 'x-real-ip': '203.0.113.9' })).status, 403);
     assert.equal((await admin('me', null, { 'x-vlcm-admin': '' })).status, 403); // CSRF guard
     assert.equal((await admin('me', null, { authorization: '' })).status, 401);
+    // The page's own header, with an ingress basic-auth Authorization beside it.
+    assert.equal((await admin('me', null, { authorization: 'Basic dXNlcjpwYXNz', 'x-vlcm-admin-token': TOKEN })).status, 200);
+    assert.equal((await admin('me', null, { authorization: 'Basic dXNlcjpwYXNz', 'x-vlcm-admin-token': 'wrong-token-wrong-token' })).status, 401);
     assert.equal((await admin('me')).body.open, false);
     const catalog = (await admin('catalog')).body;
     assert.ok(catalog.items.length > 50 && catalog.skills.length && catalog.mounts.length && catalog.scenes.length);

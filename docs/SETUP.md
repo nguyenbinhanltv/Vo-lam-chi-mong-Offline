@@ -161,7 +161,7 @@ Các thay đổi chạy ngay trong game server, trên chính nhân vật đang s
   ssh -L 3100:127.0.0.1:3100 <user>@<server>   # rồi mở http://localhost:3100/admin/
   ```
 
-`ADMIN_REMOTE=1` bỏ luật chỉ-cho-loopback. Chỉ dùng khi đã có HTTPS phía trước.
+`ADMIN_REMOTE=1` bỏ luật chỉ-cho-loopback. Chỉ dùng khi đã có HTTPS phía trước, tốt nhất kèm basic auth ở reverse proxy. Trang admin gửi token qua header `X-VLCM-Admin-Token`, nên không đụng tới header `Authorization` của basic auth. Script vẫn có thể gửi `Authorization: Bearer`. Cấu hình mẫu cho Kubernetes: `deploy/k8s/ingress-admin.yaml`, xem [`DEPLOY-K8S.md`](DEPLOY-K8S.md) mục 4.
 
 ## Nhân vật VIP (admin)
 
