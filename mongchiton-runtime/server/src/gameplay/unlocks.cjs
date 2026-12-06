@@ -8,6 +8,7 @@
 //   The client replaces the whole map on each packet, so the list must be complete every time.
 //   `request` only matters for ids <= 100 (the "Nhận quà" gift event countdown).
 const S_FEATURES = 1190;
+const { isLive } = require('../build.cjs');
 
 // The ids the client checks, from `Fc` (the guide), `Bi` (the Công pháp tabs) and `qd` (the event
 // bar) in main.js. Only the quest-gated ones are opened.
@@ -21,15 +22,20 @@ const FEATURE = Object.freeze({
   dantian: 2092, // Đan điền guide step ("mở sau nhiệm vụ của Trưởng Lão ở Tương Dương")
 });
 const OPEN = Object.freeze(Object.values(FEATURE));
+// Build c4e0fb041d42 only: 990335 (0xf1c7f) shows the buff cooldown row (chunk-4QSWYF5Q `Th` toggles the class
+// "tn-dong-990335" while it is closed, and buff.css hides .buff-cdrow under it). The row is filled by S616 (buff-cd.cjs).
+// 9142 (0x23b6) turns on the "Tỷ lệ" (Công bố tỷ lệ) button; its content is cong-bo.cjs.
+const LIVE_OPEN = Object.freeze([...OPEN, 990335, 9142]);
 // Left closed on purpose: they are operator switches, not quest locks, and open UI for systems this
 // server does not implement (gift events 2..100, mount "Thần" buttons 105/107, rank 2099,
 // Tiền Trang 2221, Đoạn Chiến Thương 3004, Điểm danh 3005).
 
-module.exports = function ({ send, weapon }) {
+module.exports = function ({ send, weapon, build }) {
+  const open = isLive(build) ? LIVE_OPEN : OPEN;
   function features(ws) {
     send(ws, S_FEATURES, (w) => {
-      w.u16(OPEN.length);
-      for (const id of OPEN) w.i32(id).u8(1).i32(0);
+      w.u16(open.length);
+      for (const id of open) w.i32(id).u8(1).i32(0);
     });
   }
   // Level-crossing grants that the original handed out through quests (first ám khí at 14, first
@@ -55,3 +61,4 @@ module.exports = function ({ send, weapon }) {
 module.exports.S_FEATURES = S_FEATURES;
 module.exports.FEATURE = FEATURE;
 module.exports.OPEN = OPEN;
+module.exports.LIVE_OPEN = LIVE_OPEN;

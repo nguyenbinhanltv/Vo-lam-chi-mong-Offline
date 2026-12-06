@@ -148,9 +148,13 @@ mirror). Six tests had assumed the mirror: equip-sets, lianti and weapon now pin
 mirror-body checks; portal-theme and mobtalk follow the served build.
 
 A full `fetch-assets --build=c4e0fb041d42 --dry-run` listed 15752 files (390 MB) on the CDN that the mirror
-lacks: 15223 icons, 376 avatars and 153 art files. Round 89 started fetching them.
+lacks: 15223 icons, 376 avatars and 153 art files. Round 89 fetched 15747 of them (389.6 MB); the rest were 404.
+
+Round 90 kept 7c1bebf98598 as the default. The c4e0fb041d42 client files (`v/c4e0fb041d42/`,
+`client/h5.mongchiton.vn.builds/`) are not in git, so a default that pointed at them would break a fresh checkout and
+production. `.env.example` documents `CLIENT_BUILD=c4e0fb041d42`. Making it the default needs those files committed first.
 
 ## 6. Next steps
 
-1. When the asset fetch finishes, make the new build the default (`build.cjs`), then update CLAUDE.md and README.
-2. Section D, one feature per round (the new ids include S255 UseAsk and the Luyện Thể hidden state).
+1. Decide whether to commit the c4e0fb041d42 client files; only then make it the default (`build.cjs`), CLAUDE.md and README.
+2. Section D, one feature per round (rounds 90-113 did S406/S411, S1196/C1197, S1216, C2648/S2650, S2745, S2809, the Tỷ Võ tournament, the Thần Khí forge, Tinh Linh (S3150-3176), Ảo hoá chiêu thức (S3251) the macro-key signing C10680/S10681 (kept off) the S617 buff tips and the S616 cooldown row (feature 990335 opened) and Ủy thác phó bản C664/S688 (closed); the Công pháp tab family stays closed (no balance tables recorded) and S1513 sends the looked-at player's potential, and PK mục tiêu C806/S819 is saved per role, and Tử trận S839 is sent on death, and the Chiến hồn point shop S2808/C2821 opens; the running-tournament pushes stay unsent and 12 Con Giáp C3040-3043 answers closed for want of its table, and Công bố tỷ lệ C3190/S3191 publishes the drop and Chiến hồn odds the server rolls; ScenePx is unused, and Tiệm Đổi Bảo / Hồi Thu Đồ Dư (13740-13742, 14880-14882) answer closed for want of their materials; the arena matchmaking ticks C911/S938 are served and C900 takes its new second byte (it used to close the socket); S74276 / S74277 empty tabs, the S814 revive timer; next S899, then S1305 and the wedding feast C1163 / C1164) (the new ids include S255 UseAsk and the Luyện Thể hidden state).

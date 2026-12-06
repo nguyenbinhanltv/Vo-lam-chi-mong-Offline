@@ -53,7 +53,8 @@ function frames(data) {
   return result;
 }
 // Imported rather than copied so a module and its validator cannot drift apart.
-const arenaSizes = require('../gameplay/arena.cjs').SIZES;
+// Build c4e0fb041d42 sends C900 with a pick-flags byte (arena.cjs LIVE_SIZES).
+const arenaSizes = require('../build.cjs').isLive() ? require('../gameplay/arena.cjs').LIVE_SIZES : require('../gameplay/arena.cjs').SIZES;
 const huashanSizes = require('../gameplay/huashan.cjs').SIZES;
 const duguSizes = require('../gameplay/dugu.cjs').packets.sizes;
 const dckSizes = require('../gameplay/dck.cjs').packets.sizes;
@@ -71,6 +72,9 @@ const repairSizes = require('../gameplay/repair.cjs').SIZES;
 const materialMergeSizes = require('../gameplay/material-merge.cjs').SIZES;
 const siegeSizes = require('../gameplay/siege.cjs').SIZES;
 const chienHonSizes = require('../gameplay/chien-hon.cjs').SIZES;
+const conGiapSizes = require('../gameplay/con-giap.cjs').SIZES;
+const congBoSizes = require('../gameplay/cong-bo.cjs').SIZES;
+const tiemDoiBaoSizes = require('../gameplay/tiem-doi-bao.cjs').SIZES;
 const thichKhachSizes = require('../gameplay/thich-khach.cjs').SIZES;
 const formationSizes = require('../gameplay/formation.cjs').SIZES;
 const watchSizes = require('../gameplay/watch.cjs').SIZES;
@@ -113,6 +117,8 @@ function validate(id, b) {
   if (id === 6 && b.length !== 4 && b.length !== 6) throw Error("packet length");
   // BuffAsk 630: u8 n, n x i32 buff id (the client asks at most 16 at a time).
   if (id === 630 && (b.length < 1 || b[0] > 16 || b.length !== 1 + b[0] * 4)) throw Error("packet length");
+  // Arena Pick 911 (build c4e0fb041d42): u8 0 asks, u8 1 + u8 flags sets.
+  if (id === 911 && !(b.length === 1 && b[0] === 0) && !(b.length === 2 && b[0] === 1)) throw Error("packet length");
   const sizes = {801:1,819:10,2:4,3:5,200:8,201:5,370:0,371:16,372:16,1200:1,1201:5,1402:4,1403:3,10051:4};
   if (sizes[id] !== undefined && b.length !== sizes[id]) throw Error("packet length");
   // Fixed-size packets of the systems read out of the client; each module's doc carries the table.
@@ -121,7 +127,7 @@ function validate(id, b) {
     ...huashanSizes,                                 // Hoa Sơn Luận Kiếm C 2600–2610 (2607 varies)
     ...duguSizes,                                    // Độc Cô C 762–765
     ...dckSizes, ...gl18Sizes,                       // Dịch Cân Kinh C 760/761, GM 775; Giáng Long C 766–768
-    ...dantianSizes, ...jingjieSizes, ...liantiSizes, ...guideSettingsSizes, ...flashShopSizes, ...powerInfoSizes, ...playerHeadSizes, ...tieuPhiSizes, ...depotSizes, ...repairSizes, ...materialMergeSizes, ...siegeSizes, ...chienHonSizes, ...thichKhachSizes, ...formationSizes, ...watchSizes, ...peekSizes, ...lookSizes, ...snoopSizes, ...dazuoSizes, ...twitchGiftSizes, ...napTichLuySizes, ...duaTopSizes, ...tenMauSizes, ...cardBoardSizes, ...bagLockSizes,                // Đan Điền C 740/742, Cảnh giới C 740/743
+    ...dantianSizes, ...jingjieSizes, ...liantiSizes, ...guideSettingsSizes, ...flashShopSizes, ...powerInfoSizes, ...playerHeadSizes, ...tieuPhiSizes, ...depotSizes, ...repairSizes, ...materialMergeSizes, ...siegeSizes, ...chienHonSizes, ...conGiapSizes, ...congBoSizes, ...tiemDoiBaoSizes, ...thichKhachSizes, ...formationSizes, ...watchSizes, ...peekSizes, ...lookSizes, ...snoopSizes, ...dazuoSizes, ...twitchGiftSizes, ...napTichLuySizes, ...duaTopSizes, ...tenMauSizes, ...cardBoardSizes, ...bagLockSizes,                // Đan Điền C 740/742, Cảnh giới C 740/743
     ...flyingSizes,                                  // Hiệu ứng bay C 0xc9e (3230)
     1123: 2, 1124: 3,                                // Đồ Đằng thẻ
     700: 7, 707: 7, 708: 4,                          // Đồ Đằng khắc thuộc tính (shared equip family)

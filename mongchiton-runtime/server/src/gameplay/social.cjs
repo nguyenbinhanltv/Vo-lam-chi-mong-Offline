@@ -30,9 +30,19 @@ module.exports = function ({send,clients,roles,save,scenes,stats,solo=null}) {
     else if(id===394){const target=q.u32(),accept=q.u8();q.end();const key=r.id+':'+target,until=requests.get(key);requests.delete(key);const other=role(target);if(accept&&until>Date.now()&&other){add(r,other);add(other,r);save();}}
     else if(id===393){const kind=q.u8(),target=q.u32();q.end();if(kind===0){r.friends=(r.friends||[]).filter(n=>n!==target);send(ws,403,w=>w.u8(0).u32(target));save();}}
     else if(id===407){const kind=q.u8(),flags=q.u8(),token=q.u32(),offset=q.u16(),count=q.u8(),query=q.str();q.end();const all=(kind===0?r.friends||[]:[]).map(role).filter(a=>a&&a.name.includes(query)),rows=all.slice(offset,offset+Math.min(count,64));send(ws,414,w=>{w.u8(kind).u32(token).u8(flags).str(query).u16(all.length).u16(offset).u8(rows.length);for(const a of rows)row(w,a);});}
+    else if(id===397){const faces=q.str();q.end();if(/^[0-3]{4}$/.test(faces)&&faces!==r.faces){r.faces=faces;save();}self(ws);}
+    else if(id===398){const mood=[...q.str().replace(/[\u0000-\u001f\u007f]/g,'').trim()].slice(0,MOOD_MAX).join('');q.end();if(mood!==(r.mood||'')){r.mood=mood;save();}self(ws);}
     else return false;
     return true;
   }
+  // Friends panel header (main.js haoHuu, same reader in builds 7c1bebf98598 and c4e0fb041d42; ids in chunk-NS4DOI7Q):
+  //   S411 Self  str faces (4 digits 0-3, the four face slots; the client falls back to "1000"), str mood, i32 n
+  //              (drawn as .sx-xl beside the couple heart)
+  //   C397 Faces str faces    C398 Mood str mood (the input caps it at 30 characters)
+  // S406 has an empty handler in both builds, so it is never sent. None of these were recorded on the original:
+  // when it sends S411, and what the i32 counts, are LOCAL (sent at login and after each change; the i32 is 0).
+  const MOOD_MAX=30;
+  function self(ws){const r=ws.role;send(ws,411,w=>w.str(/^[0-3]{4}$/.test(r.faces||'')?r.faces:'1000').str(r.mood||'').i32(0));}
   function presence(ws,isOnline){for(const peer of clients)if(peer.ready&&peer!==ws&&peer.role?.friends?.includes(ws.role.id))send(peer,404,w=>w.u32(ws.role.id).u8(isOnline?1:0).u16(ws.role.level).str(isOnline?scenes.get(ws.role.scene)?.name||'':''));}
   // members(roleId) -> team member ids or []; members(ws) -> team member ids, or [own id] when not in a team.
   const members=x=>{if(typeof x==='number')return [...teams.values()].find(t=>t.members.includes(x))?.members.slice()||[];return team(x)?.members.slice()||[x.role.id];};
@@ -48,5 +58,5 @@ module.exports = function ({send,clients,roles,save,scenes,stats,solo=null}) {
    for(const p of mates){const r=p.role,s=stats(r);send(ws,436,w=>w.i32(r.id).u16(r.level).i32(r.combat?.hp??s.hp).i32(s.hp));}}
   function tick(ws){const t=team(ws),now=Date.now();if(!t)return;if(now-(ws.socialPulse||0)>=1000){ws.socialPulse=now;pulse(ws,t);}
    if(now-(ws.socialUpdated||0)>10000){ws.socialUpdated=now;info(ws);}}
-  return {handle,info,members,team,login:ws=>{info(ws);presence(ws,true);},tick,logout:ws=>{leave(ws);presence(ws,false);}};
+  return {handle,info,members,team,login:ws=>{info(ws);self(ws);presence(ws,true);},tick,logout:ws=>{leave(ws);presence(ws,false);}};
 };

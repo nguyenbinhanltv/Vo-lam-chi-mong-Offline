@@ -8,6 +8,7 @@ const fs = require('node:fs/promises'), fsSync = require('node:fs'), os = requir
 const { WebSocket } = require('ws');
 const { Writer } = require('../src/network/codec.cjs');
 const Unlocks = require('../src/gameplay/unlocks.cjs');
+const { MIRROR, LIVE } = require('../src/build.cjs');
 const Weapon = require('../src/gameplay/weapon.cjs');
 const { createPatcher, PATCHES, PATCHES_BY_BUILD, count } = require('../src/client-patches.cjs');
 
@@ -20,11 +21,11 @@ function readFeatures(body) {
   return ids;
 }
 
-function setup(level) {
+function setup(level, build = MIRROR) {
   const sent = [];
   const send = (ws, id, fn) => { const w = new Writer(); fn(w); sent.push({ id, b: w.bytes() }); };
   const weapon = Weapon({ send, save() {}, inventory: { snapshot() {}, grant: () => true } });
-  const unlocks = Unlocks({ send, weapon });
+  const unlocks = Unlocks({ send, weapon, build });
   const ws = { ready: true, role: { id: 1, name: 'Thử', level } };
   return { sent, weapon, unlocks, ws, last: (id) => sent.filter((p) => p.id === id).at(-1) };
 }
@@ -39,6 +40,34 @@ test('login reports every quest-gated feature open in S1190', () => {
   // Feature 1 is open: it shows the event-bar "Nhận quà" button backed by gift.cjs.
   assert.equal(map.get(1)?.open, 1, 'feature 1');
   for (const id of [105, 107, 2099, 2221, 3004, 3005]) assert.equal(map.has(id), false, 'feature ' + id);
+});
+
+test('the live build also opens 990335 (buff cooldown row) and 9142 (Công bố tỷ lệ)', () => {
+  const env = setup(1, LIVE);
+  env.unlocks.login(env.ws);
+  const map = readFeatures(env.last(1190).b);
+  assert.deepEqual([...map.keys()].sort(), [...Unlocks.OPEN, 990335, 9142].sort());
+  assert.equal(map.get(9142).open, 1);
+  assert.equal(map.get(990335).open, 1);
+});
+
+// Build c4e0fb041d42 lists 17 Công pháp tabs (main.js `ao`), each shown only while its feature is open. This server has
+// Dịch Cân Kinh, Độc Cô 9 Kiếm and GL 18 Chưởng; the others need a server-sent balance table (e.g. S735 JyTable) that
+// was never recorded, so their features stay closed and the client never sends their packets.
+test('the Công pháp tabs without a server side stay closed on the live build', () => {
+  const env = setup(1, LIVE);
+  env.unlocks.login(env.ws);
+  const map = readFeatures(env.last(1190).b);
+  for (const id of [2090, 2070, 2077]) assert.equal(map.get(id)?.open, 1, 'tab feature ' + id);
+  for (const id of [2068, 2071, 2072, 2073, 2074, 2079, 2433, 2076, 2066, 2078, 2067, 2080, 2117, 2075])
+    assert.equal(map.has(id), false, 'tab feature ' + id);
+});
+
+// 12 Con Giáp (feature 2060, con-giap.cjs) has no zodiac table here, so its character tab stays hidden.
+test('the 12 Con Giáp tab stays closed on the live build', () => {
+  const env = setup(99, LIVE);
+  env.unlocks.login(env.ws);
+  assert.equal(readFeatures(env.last(1190).b).has(2060), false);
 });
 
 test('the first ám khí and bow come with level 14 and 60, without any quest', () => {

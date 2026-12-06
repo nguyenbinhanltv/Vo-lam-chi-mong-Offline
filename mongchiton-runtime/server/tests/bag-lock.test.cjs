@@ -60,6 +60,10 @@ test('five wrong passwords block tries for five minutes', () => {
   for (let i = 0; i < 5; i++) h.m.handle(h.ws, 2242, strs(PW2));
   h.m.handle(h.ws, 2242, strs(PW));
   assert.equal(h.notice(), 'Nhập sai mật khẩu quá nhiều lần, vui lòng thử lại sau.');
+  // The block follows the role, so a new socket (a reconnect) is still blocked.
+  const again = { role: h.ws.role };
+  h.m.handle(again, 2242, strs(PW));
+  assert.equal(h.notice(), 'Nhập sai mật khẩu quá nhiều lần, vui lòng thử lại sau.');
   h.advance(5 * 60000);
   h.m.handle(h.ws, 2242, strs(PW));
   assert.deepEqual(h.state(), [1, 1, 4]);

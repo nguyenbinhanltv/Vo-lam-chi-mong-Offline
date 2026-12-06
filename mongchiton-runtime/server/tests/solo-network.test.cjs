@@ -1,5 +1,7 @@
 // One player, alone on the server, over the wire: a dungeon entry and a Liên Đấu match against a bot,
 // from registration to the result panel and the way home. Port 41810.
+// C900 Register: build c4e0fb041d42 adds a pick-flags byte (arena.cjs LIVE_SIZES).
+const ARENA_REGISTER = Buffer.from(require('../src/build.cjs').isLive() ? [1, 0] : [1]);
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');const {once}=require('node:events');
 const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');const {WebSocket}=require('ws');
@@ -49,7 +51,7 @@ test('solo over the wire: dungeon alone, then a Liên Đấu match against a bot
 
   // Liên Đấu: register alone; the bot fills the empty seat and the S920 ready check passes by itself.
   p.messages.length=0;
-  p.ws.send(frame(900,Buffer.from([1])));
+  p.ws.send(frame(900,ARENA_REGISTER));
   await until(()=>p.messages.some(m=>id(m)===937),15000,'S937 countdown');
   assert.equal(p.messages.some(m=>id(m)===920),false,'no confirmation panel for a lone player');
   await ready(p,20215);

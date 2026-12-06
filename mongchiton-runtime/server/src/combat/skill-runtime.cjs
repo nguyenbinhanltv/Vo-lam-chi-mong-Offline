@@ -2,7 +2,7 @@ const approved=require('../../config/skill-effects.json');
 const {level,roll}=require('./skill-stats.cjs');const rules=new Map(approved.skills.map(r=>[r.id,r]));
 const direct=new Set([52002,52003,52004,52005,53019,53021,53023,53025]);
 class SkillRuntime {
-  constructor({effects,definitions,now=Date.now,random=Math.random,knock=()=>false}) {Object.assign(this,{effects,definitions,now,random,knock});}
+  constructor({effects,definitions,now=Date.now,random=Math.random,knock=()=>false,onProc=()=>{}}) {Object.assign(this,{effects,definitions,now,random,knock,onProc});}
   rule(id){return rules.get(id);}
   emit(caster,target,id,extra={}) {
     const rule=rules.get(id),p=rule.parameters,d=this.definitions.get(id);
@@ -69,6 +69,7 @@ class SkillRuntime {
       if(!level(caster,id)||this.now()<(caster.combat.procs[id]||0)||!roll(p.chance,this.random))continue;
       caster.combat.procs[id]=this.now()+p.cooldown_ms;
       this.emit(caster,target,id);
+      this.onProc(caster,id);
     }
     return level(caster,58003)>0 && roll(.08,this.random);
   }

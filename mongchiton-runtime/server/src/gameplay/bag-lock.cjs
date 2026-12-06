@@ -40,7 +40,7 @@ const badLen = (s) => s.length < RULES.min || s.length > RULES.max;
 module.exports = function createBagLock({ send, save = () => {}, now = () => Date.now() }) {
   const notice = (ws, text) => send(ws, S_NOTICE, (w) => w.u8(1).str(text));
   const unlocked = new WeakSet();          // per socket: a lock always starts locked at login
-  const fails = new WeakMap();             // socket -> { n, until }
+  const fails = new Map();                 // role id -> { n, until }; keyed by role so a reconnect does not reset it
   const has = (r) => !!r.bagLock?.hash;
   function expire(r) {
     if (has(r) && r.bagLock.forgetAt && now() >= r.bagLock.forgetAt) { delete r.bagLock; save(); return true; }
@@ -51,14 +51,14 @@ module.exports = function createBagLock({ send, save = () => {}, now = () => Dat
     send(ws, S_STATE, (w) => w.u8(has(r) ? 1 : 0).u8(has(r) && unlocked.has(ws) ? 1 : 0).u8(done));
   }
   function check(ws, pw) {
-    const f = fails.get(ws) || { n: 0, until: 0 };
+    const f = fails.get(ws.role.id) || { n: 0, until: 0 };
     if (f.until > now()) { notice(ws, 'Nhập sai mật khẩu quá nhiều lần, vui lòng thử lại sau.'); return false; }
     const lock = ws.role.bagLock;
     const ok = crypto.timingSafeEqual(Buffer.from(hash(pw, lock.salt), 'hex'), Buffer.from(lock.hash, 'hex'));
-    if (ok) { fails.delete(ws); return true; }
+    if (ok) { fails.delete(ws.role.id); return true; }
     f.n++;
     if (f.n >= RULES.tries) { f.n = 0; f.until = now() + RULES.blockMs; }
-    fails.set(ws, f);
+    fails.set(ws.role.id, f);
     notice(ws, 'Mật khẩu không đúng! Vui lòng nhập lại.');
     return false;
   }

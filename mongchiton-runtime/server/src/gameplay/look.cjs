@@ -22,7 +22,7 @@ const C_PLAYER = 1500, C_PAGE = 1501, S_PLAYER = 1510, S_FIGHT = 1213, S_DETAIL 
 const FIGHT_BYTES = 32;
 
 module.exports = function createLook({ send, findRole, sheet, writeLook, writeItem, guild = () => '', spouse = () => '',
-  sets = () => [], online = () => false }) {
+  sets = () => [], online = () => false, potential = () => {} }) {
   const notice = (ws, text) => send(ws, S_NOTICE, w => w.u8(1).str(text));
   function player(ws, id) {
     const r = findRole(id);
@@ -41,6 +41,7 @@ module.exports = function createLook({ send, findRole, sheet, writeLook, writeIt
     });
     send(ws, S_FIGHT, w => { w.u32(r.id); for (let i = 0; i < FIGHT_BYTES; i++) w.u8(0); });
     send(ws, S_DETAIL, w => w.u32(r.id).u8(0));
+    potential(ws, r); // S1513, build c4e0fb041d42 only (potential.cjs)
   }
   function handle(ws, id, b) {
     if (id !== C_PLAYER && id !== C_PAGE) return false;

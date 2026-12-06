@@ -62,10 +62,165 @@ missing. "Waiting" lists anything that needs the user.
 | C9 | Fighting mount runs to the owner's target | S2091 MountFightGo (u32 owner, u32 target, i16 x, i16 y, u16 speed) | implemented | Found by listing the ids of the auto-page recording that the server never wrote (S2091 2699 times; S2380 is the Combo, sent as 0x94c). `mount-combat.cjs` `go`/`release`, called from the owner's cast and `mounts.tick`; test `mount-fight-go.test.cjs`, evidence `resolved-data/mount-fight/`. Every recorded engaged Go is rebuilt byte for byte. LOCAL: the 2 s repeat and the 3 s wait before Go 0. S815 from the same list is C10. |
 | C10 | Arrival effect over a player who teleports into view | S815 (0x32f) u32 character id | implemented | main.js plays effect eid2475 once over that character. All 43 recorded S815 came with the S103 of another player appearing at Tương Dương's arrival spot (x 55-60, y 107-113); portal arrivals and players walking into view got none, and the role never got its own. `gameplay/arrival.cjs`, called on scene ready in `app.cjs` (`ws.arrival` is 'portal' for C10051 and 'login' for the login entry); test `arrival.test.cjs`, evidence `resolved-data/arrival/`. LOCAL: every other scene arrival (teleport, town revive, warps, dungeon exits, channel switch) sends it. |
 
-## D. Only in build c4e0fb041d42. Waiting on the decision to move the mirror to the new build.
+## D. Only in build c4e0fb041d42. Active when CLIENT_BUILD=c4e0fb041d42 (the mirror stays the default).
 
-S406, S411, S1196, C1197, S1216, C2648/S2650, S2745, S2809 Rates, the tournament (C2964, S2982–2994),
-the forge (C3110, S3115–3117), S3150–3176, S3251, macro keys (C10680/S10681). There are about 200 more
+Round 90: S406 and S411 turned out not to be new: their ids sit in chunk-NS4DOI7Q, which is the same in both builds, and both
+readers are the same. S406 has an empty handler. S411 is the friends panel header (str faces, 4 digits 0-3; str mood; i32
+shown beside the couple heart), set by C397 faces / C398 mood. social.cjs now sends S411 at login and after each change and
+stores `role.faces` / `role.mood` (test in social.test.cjs). Not recorded on the original: when it sends S411 and what the
+i32 counts are LOCAL (0).
+
+Round 91: S1196 / C1197 is the new "Sự kiện" event-bar button (main.js `ZZ`; not in the mirror). S1196 = u8 flags (1 show,
+2 dot), str page (must match ^https?://[^\s?#]+$), u8 n x {str slug, str name, u8 kind (2 = changed)}; a click opens
+`page?e=<slug>` in a new tab and sends C1197 (empty). The original page is the publisher's site, so
+gameplay/event-page.cjs points it at this server's own /su-kien/ page (app.cjs), built from data/double-exp.json and
+data/gift-events.json, with the request's public origin. Dot and banner show until the role sends C1197 for the current
+list (`role.eventPageSeen`). Live build only. Tests: event-page.test.cjs. Browser: button, banner and page shown; C1197
+seen leaving the client (the browser pane opens window.open in the game tab, so the socket closes before the send
+unless window.open is stubbed). Never recorded on the original: the list, slugs and dot rule are LOCAL.
+Round 92: S1216 Potential (chunk-JJMMCCKY `Potential` 0x4c0, reader E; not in the mirror) feeds the character panel's
+"Nguồn tiềm năng" window. Body: u8 present, u8 n x {i32 points, i32 cap} sources (VP, DG, JY, CA, BQ, DC, CAP, RL, DD),
+u8 n x 9 i32 item rows, i32 old, then an optional tail (hidden kungfu, sets, vpMon) the reader skips when the body ends.
+There is no request: "Dùng" uses the bag and "Đến" only opens panels. gameplay/potential.cjs sends it with every S1210
+(live build only): CAP = 10 + 5 per level (cap at level 200), DC = role.shoujiPoints (cap = every antique set's reward,
+1550); everything else 0, no item rows. Test potential.test.cjs. Browser: the window shows Lên cấp 105/1.005 at level
+20 and Đồ cổ 0/1.550. Never recorded on the original (Chrome on port 9222 was not open): the caps, the empty sources
+and when it is sent are LOCAL; a capture of the real panel would give the true caps and item rows.
+Round 93: C2648 List / C2649 Buy / S2650 List (chunk-ZAGIPW7D `Ye`/`Fe`; not in the mirror) are the "Gói Đặc Quyền Ví" tab
+of the gift-events window. S2650 = u8 open, f64 bag TPoint, u16 n x {i32 id, str group, str name, str desc, i32 price,
+u8 bind, i32 limit, u8 byAccount, u8 perDay, i32 bought, u32 end, u32 soon, u8 n x {i32 id, i32 count, str name, i32 icon,
+i32 hours}}. The client's own text says the packs are paid by withdrawing TPoint from the publisher's TPL wallet (real
+money), so gameplay/wallet-packs.cjs answers every List with the tab closed and no packs (the client then hides the tab)
+and a Buy with the client's "đang tạm đóng" text; nothing is charged. Live build only. Test wallet-packs.test.cjs.
+Browser: List and Buy sent from the page get S2650 `00 | 1000.0 | 0000` and the notice, the socket stays open and the
+tab stays hidden. Never recorded on the original (List is free but Chrome on port 9222 was not open).
+Round 94: S2745 / S2746 (main.js `Gst = [0xab9, 0xaba]`) are only given empty handlers by the touch UI, so there is nothing
+to send. S2809 Rates (chunk-B4JXYGPN `Jt`) is the Chiến hồn drop-rate disclosure: u8 n x (u8 quality, str name), u8 n x
+(u8 npc, str name, one u8 percent per quality), i32 Chiêu Hồn tpoint price, u8 n x (u8 quality, u8 level, i32 pct x100).
+It was already in resolved-data/chien-hon/capture.jsonl, sent right before S2800 on PanelOpen. chien-hon.cjs now sends the
+recorded table on the live build (6 qualities Xám..Cam; Đông Tà 50/35/15, ..., Trung Thần Thông 10/25/27/20/15/3; Chiêu
+Hồn 200 tpoint: Tím 80%/15%/3% by level, Cam 2%). chien-hon.test.cjs replays the capture byte for byte on both builds
+(S2809 only on c4e0). Browser: the board gets S2809 179 bytes, S2800, S2804, and "Quy tắc" lists the orange rates.
+The rates are shown only: no soul is rolled here yet.
+Round 95: the tournament is "Tỷ Võ Liên Mạng" (chunk-FCLJ5COX, plugin "tyvo", mobile pages m-tyvo): C2960-2968 Signup,
+Rules, Enter, Leave, List, Bracket, Entries, Prizes, Cheer and S2980-2994 (Rules, Hud, List, Bracket, Entries, JoinGift,
+Round, Prizes, score / result / cheer, Remind, Next, CheerFx); layouts in gameplay/tyvo.cjs. The head button shows only
+on S2981 Hud = 2. It pairs players of many servers (32-slot bracket), which one local server cannot hold, and was never
+recorded. tyvo.cjs (live build only) never sends S2981, so the button stays hidden; if the window is reached anyway the
+views answer empty bodies their readers take whole, Rules says why it is closed, Signup / Enter / Cheer get a notice and
+Leave clears the arena HUD. Test tyvo.test.cjs. Browser: all seven requests answered, socket open, button hidden, the
+"Hướng dẫn Đại Hội Tỷ Võ" window shows the local rules line.
+Round 96: the forge is "Thần Khí" (chunk-SXKBTUWN, plugin "thankhi", mobile m-forge): forging the Hiên Viên set with
+Thiên Công Đồ or Phù Cường Hóa. C3110 Open u32 cfg version, C3111 Forge i32 slot + u8 phù; S3115 Info, S3116 Forge
+(u8 result, i32 slot, i32, i32 new id, str notice), S3117 Cfg (u32 version + one JSON string holding the rates per star,
+the pieces with their stats per star, set bonuses and costs). The "Thần Khí" tab shows only with feature 990330 on, and
+the client sends nothing before S3117. Never recorded, and this server has neither the config nor the Hiên Viên pieces,
+so gameplay/than-khi.cjs (live build only) sends no S3117 and the feature stays closed; a stray Open gets an empty S3115
+and a Forge a closing S3116 with a notice, changing nothing. Test than-khi.test.cjs. Browser: tab hidden, both answered,
+socket open. A capture of S3117 (free: open the tab on the original) would give the whole table.
+Round 97: S3150-3176. Most of the range was already served for build 29ee050459b0 and the c4e0 readers are the same:
+Lục Long C3154 / S3155 / S3156 (luc-long.cjs, readers K / z in chunk-2V5GKKVT), Hồn Hoàn C3160 / S3161 / C3162-3166
+(hon-hoan.cjs, reader nt in chunk-Z7BJDHBF) and Bàn Quay C3180-3185 + 74275 (yuanpan.cjs, readers Q / $ / z in
+chunk-666EEOHG). New in c4e0: the "Tinh Linh" character tab (main.js plugin "tinhlinh", page in chunk-6JH5DMCD):
+C3151 Open, S3152 State (u8 open, i32 picked spirit), C3153 Pick (i32 item, u8 on), and S3150 the shared "itemused" map
+(u16 n x {i32 item, i32 times}). The 8 spirits are items 734354.. (in the publisher goods, not in this catalog) and the
+tab needs feature 2163, which stays closed. gameplay/tinh-linh.cjs (live build only): Open answers closed with the saved
+pick, a Pick is taken only for an item in role.itemUsed (nothing sets it yet) and otherwise gets a notice; S3150 is not
+sent. Test tinh-linh.test.cjs. Browser: tab hidden, Open / Pick answered, socket open. Never recorded.
+Round 98: S3251 is "Ảo hoá chiêu thức" (skill skins; plugin "aohoachieu" in chunk-XVGAVLHZ, bare ids 0xcb2 / 0xcb3). The
+"Ảo hoá" button is already on the skill panel, so the window was reachable and got no answer. C3250 = u8 mode (0 opened,
+1 set), i32 skill, i32 skin; S3251 = u8 open, u8 n x {i32 skin, i32 item, str name, f64 end ms}, u8 n x {i32 skill,
+i32 skin in use}, [u8 n x {i32 id, i32 item}]. gameplay/aohoa-chieu.cjs (live build only) answers every C3250 with the
+role's learned attack skills of range >= 10 (LOCAL rule) on the original look; skins come from "Hòm Ảo Hoá" boxes this
+server lacks, so none is unlocked and a Set is taken only for skin 0 or an unlocked, unexpired one (role.aohoa). Test
+aohoa-chieu.test.cjs. Browser: the button sends C3250 `00 | 0 | 0` and the window shows the client's "Chưa học chiêu tầm
+xa nào" line for the level-20 test role (it knows only melee skills). Never recorded. Next: macro keys (C10680/S10681).
+Round 99: C10680 MacroKy / S10681 MacroKey are anti-macro packet signing (chunk-4QSWYF5Q `bindPackets`). S10681 carries a
+16-byte key; the client answers C10680 `u8 1` and from then on appends `u32 seq, u32 mac, u8 trust` to every Attack (6),
+Cast (200) and Walk (10061) body. mac is the first 4 bytes of HMAC-SHA256(key, i32 id | u32 seq | body | u8 trust) (the
+SHA-256 is chunk-MHXCYSWN export `a`); trust is 1 for a real input event, 2 synthetic, 3 automation detected. Sending the
+key would change the fixed sizes validate() enforces, so the server never sends S10681: server/src/gameplay/macro-key.cjs
+consumes a stray C10680 and keeps `sign` / `strip` helpers (checked against the client HMAC construction) for a future
+anti-bot check. Test: tests/macro-key.test.cjs. No browser check: nothing is sent. Never recorded. Next: list the
+unrecorded c4e0 ids by feature and take the first one.
+Round 100: the unrecorded c4e0 ids, grouped (135 ids that neither the mirror nor this server names): buff cooldown row
+and tips S616 / S617 (main.js plugin "buff"); dungeon C664 `Uy`; the cultivation family in chunk-GJQPMYSR (Jy 730-736,
+Ttk 736-777, 1080-1083, Pl 1184-1188, Ck 1562-1566, Ca 1970-1974, and the 52191-57263 panels); S1513 Potential;
+C806 / S839; point shop S2808 / C2821; the running tournament S2986-2994; C3040-3043 and C3190 / S3191 (main.js);
+ScenePx C/S 11550-11551; C/S 13740-13742 and 14880-14882 (chunk-ZAGIPW7D). Taken first: S617 BuffTip, `i32 id, u8 cat
+(1 Khống chế, 2 Bất lợi, 3 Bị động), str name, str effect, str cure, str from` (tip lines built by chunk-E2W7MZV6 `It`).
+The client asks for tips through C630 (the buff-text ask) only for its cooldown-row faces; the buff bar uses a tip when
+it has one. New server/src/combat/buff-tips.cjs (LOCAL table: the stun and the blind are control, the other harmful
+skill effects harmful; effect = the "Tác dụng" line, cure = the resisting passive); Effects sends S617 after S613 and
+on a C630 ask, live build only. Test: tests/buff-tips.test.cjs. Browser: an injected C630 for 52002 got S617 back and
+the socket stayed open. S616 BuffCd (`u8 n x (i32 skill id, u32 left ms, u32 span ms)`, chunk-UZKAJLAG `E`, the
+"Đang chờ hồi" row under the buff bar) is not sent yet. Never recorded. Next: S616 for the proc cooldowns
+(58001, 58004, 58006).
+Round 101: S616 BuffCd `u8 n x (i32 skill id, u32 ms left, u32 span ms)` (chunk-UZKAJLAG reader `E`, row class `v`)
+replaces the row of small faces under the buff bar; each face takes its name and icon from data/skilltip.json, counts
+down and asks C630 for its S617 tip (tooltip line "Thời gian hồi chiêu"). The row is hidden by buff.css while feature
+990335 (0xf1c7f) is closed (chunk-4QSWYF5Q `Th` toggles "tn-dong-990335"), so unlocks.cjs now opens 990335 on the live
+build only. New server/src/combat/buff-cd.cjs (LOCAL: the row lists the passive proc cooldowns in role.combat.procs,
+58004 and 58006; 58001 is an active skill whose cooldown the skill bar already shows). SkillRuntime gained an `onProc`
+hook; the row goes out when a proc fires and at scene entry (app.cjs, after the effects snapshot); never empty. Tests:
+tests/buff-cd.test.cjs, plus a live case in feature-unlocks.test.cjs. Browser: with both procs cooling the row shows two
+faces counting down, and the hover tip reads "Đạn Chỉ Thần Thông [Bất lợi] Tác dụng ... Thời gian hồi chiêu". Never
+recorded. Next: C664 `Uy` (dungeon enum So in main.js).
+Round 102: C664 So.Uy / S688 Vo.Uy are "Ủy thác phó bản" (send a dungeon run off on its own, rewards by mail;
+main.js plugin "instance", window `Zy` "pb-uy-win", reader `cY`). The "Ủy thác" button is in the dungeon list window
+of every dungeon NPC, and opening it sends C664 `u8 0`; with no answer the window says "Đang tải..." forever. Actions:
+0 view, 1 start (`i32 npc, i32 dungeon, u8 runs, u8 lệnh, u8 level`), 2 cancel, 3 claim. S688: `u8 ok, str note, u16
+minutes per run, u16 reward %, u8 most runs, u8 must have cleared, u8 n x (i32 dungeon, u8 best level + 1), i32 order
+[...]`. New server/src/gameplay/uy-thac.cjs (LOCAL: no delegated runs; every action answers the closed state, whose note
+disables the button). Test: tests/uy-thac.test.cjs. Browser: injected C664 view and claim each got S688 and the socket
+stayed open (an injected C650 got S670 but does not open the list window, so the window itself was not seen). Never
+recorded. Next: the cultivation family in chunk-GJQPMYSR, starting with Jy (C730-733, S734-735).
+Round 103: Jy (C730 View, C731 Learn, C732 Hidden, C733 Aura, S734 JyState, S735 JyTable; enums D / Dn in chunk-GJQPMYSR)
+is the Công pháp tab "9 Dương TC" (Cửu Dương Thần Công, page class `dd`, config `Jft`, skill base 60000). The c4e0
+Công pháp panel lists 17 tabs (main.js `ao`), each shown only while its feature is open in S1190: ck 2068, dck 2090,
+dugu 2070, jy 2071, ttk 2072, ca 2073, gl18 2077, pl 2074, th 2079, tuha 2433, lm 2076, bq 2066, ct 2078, tq 2067,
+bm 2080, stp 2117, nh 2075. Only dck / dugu / gl18 have a server side (their balance is the shipped kungfu.json); Jy
+and the newer tabs need a server-sent balance table (S735 JyTable, S1083, S1188, S1566, S1974, S779 TtkTable ...) that
+was never recorded and kungfu.json does not hold. So the whole family stays closed: their features are absent from
+S1190 and the client sends none of their packets. No module; feature-unlocks.test.cjs now pins the 14 closed tab
+features on the live build. Browser: the Công pháp panel opens with only the server-backed tabs (the level-20 test role
+sees the Dịch Cân Kinh level-61 line). A capture of the table packets on the original (free: open each tab) is what
+would open them. Next: S1513 Potential (chunk-XCLXKWX6).
+Round 104: S1513 Potential (look enums in chunk-XCLXKWX6: C1500 Player, C1501 Page, S1510 Player, S1511 Page, S1512
+FightDetail, S1513 Potential) is the other-player view of "Nguồn tiềm năng": `u32 role id`, then the same reader as S1216
+(chunk-JJMMCCKY `d`) with its "other" flag false, so there is no leading present byte, an item row is 4 i32 and its
+min / max ride in the optional tail. The look plugin (chunk-XP72R2DQ) hands it to the open look window. potential.cjs
+gained `lookAt(ws, role)` (same LOCAL sources: Lên cấp and Đồ cổ) and look.cjs sends it right after S1510 / S1213 /
+S1512, live build only. Test: a case in tests/potential.test.cjs. Browser: an injected C1500 for another role got
+S1510, S1213, S1512, S1513 in that order and the socket stayed open (the look window opens only from the client's own
+flow, so it was not seen). Never recorded. Next: C806 / S839 (main.js, no enum names).
+Round 105: C806 and S839 are two features. C806 Save / S819 Cfg are "PK mục tiêu" (auto-attack skip and priority
+lists; writer `P`, reader `j`, normaliser `a` in chunk-MNJTLVCH, `pkMucTieu` in the main.js pk plugin): C806 `u16 flags
+(đội, bang, bạn bè, phu thê, sư đồ, cấp, kẻ thù, hd, hoà bình, bang địch), u8 capX 1..99, 2 x (u8 n <= 20 x (u32 id,
+str name <= 64 bytes, u16 level))`; S819 `u8 1 + the same body` or `u8 0`. The client keeps a localStorage copy;
+S819 0 makes it send that copy up. New server/src/gameplay/pk-target.cjs (LOCAL: stores the normalised body as
+role.pkTarget, sends S819 once per connection at the first scene load; the lists are used by the client only). Test:
+tests/pk-target.test.cjs. Browser: with a config in localStorage, login got S819 0, the client sent C806, and the saved
+role held flags 99 (đội, bang, cấp, kẻ thù), capX 15 and both lists. S839 is the "Tử trận" death report window (reader
+chunk-XH76WUGV `a`, window `yQ` in main.js). Never recorded. Next: S839.
+
+Round 106: Tử trận S839 (reader `k` in chunk-XH76WUGV, window `yQ` "tutr-win" in main.js; no request packet, the server pushes it). Layout: u8 flags (1 names, 2 hint line, 4 close on revive), u8, u8 window s, str place, u32 unix s, i32 max HP; people (u8 kind 1 player/else monster, u32 id, str name, u8 party, u16 level, u8 flags); u8 killer index (0xff unknown), u8 how; hits (u32 ms before death, u8 who, u8 how, i32 skill, str name, i32 icon, i32 dmg, u8 flags 1 crit, i32 HP after); sources (u8 who, u32 dmg), u8/u32 rest, u8 source count, u32 total, u32 overkill; effects (i32 id, i32 icon, str name, u8 who, str skill, u32 ms left, u8 1 control); then u8 n + u16 skill levels. server/src/combat/death-report.cjs (live only): LOCAL rules, the hits this server lands on a player in the last 10 s (monster hits, PK hits, poison ticks; at most 20), names shown, the report goes out from death.cjs when the player dies and the log is cleared; effects listed are the harmful ones that have an S617 tip. Test tests/death-report.test.cjs. Browser: an injected S839 opened "Nguyên nhân tử trận" with the killer line, the three hits with HP %, the stun with 2,5 s left and the per-source table. Never recorded. Next: point shop S2808/C2821.
+
+Round 107: point shop S2808/C2821 (chunk-B4JXYGPN reader `o`/Dt, window `C`/ut "chp-pshop", wired in main.js; build c4e0fb041d42 only). The board's "Tích điểm" button sends C2815 ExchangePoint and any S2808 opens "Đổi tích điểm". S2808: i32 points, u8 n x (i32 row, i32 item id, str name, i32 icon, i32 count, i32 cost, i32 day limit, i32 day used, i32 week limit, i32 week used, u8 bind, u8 quality (>0 = pick one soul), u8 n x (i32 soul id, str name, u8 quality, str "stat,value")). C2821 PointBuy: i32 row, i32 soul id (0 when there is no choice), 8 bytes. chien-hon.cjs (live only; the mirror keeps the notice for C2815): LOCAL one row "Chiến Hồn Cam tự chọn", 3000 points, once a week (Monday key), picking one of the ten recorded orange souls; a buy answers "Không đủ Tích điểm.", "Tuần này đã đổi đủ lượt." or the CLOSED notice, takes nothing, and refreshes S2808. Points stay 0 (the client's note: only Chiêu Hồn paid in TPoint adds them). Tests in chien-hon.test.cjs. Browser: PanelOpen then C2815 got S2809, S2800, S2804, S2808; the window listed the row with "Tuần này: 0/1", the pick view showed the ten souls, and Đổi got S112 plus a fresh S2808. Never recorded. Next: the running tournament S2986-2994.
+
+Round 108: the running tournament S2985-2994 (JoinGift, Round, score / result / cheer, Remind, Next, CheerFx) only exists while a cross-server Tỷ Võ is on; round 95 already decided this single server never holds one, so they stay unsent by design (tyvo.cjs). Taken next: C3040-3043 is "12 Con Giáp" (cầm tinh; main.js plugin "congiap", enums g2 State 3041 / Result 3043 and b2 Open 3040 / Act 3042, reader k2; window and strings in chunk-OJT3SHUF; art res/data/mc/yuncheng). Its tab sits in the character window after Luyện Thể and shows only when feature 2060 is open. C3040 Open (empty), C3042 Act u8 zodiac. S3041 State: u8 open (0 draws "Chức năng chưa mở"), u8 blessing hour, u8 level, u8 n x (u8 id, str name, str branch, i32 item, i32 need, i32 have, i32 atk, i32 def, i32 hp, i32 mp, i32 sp, i32 extra, str desc, str time), u8 active. S3043 Result: u8 zodiac, u8 ok (1 plays jihuo.swf). The look view reads S3041 as its "12 Con Giáp" page. The twelve rows are the original server's table; the publisher goods list names only 9524 Hổ Phách-Tý and 9525 Hổ Phách-Sửu. server/src/gameplay/con-giap.cjs (live only): feature 2060 stays closed; Open answers the closed state, Act adds a notice. Tests con-giap.test.cjs and a feature-unlocks case. Browser: injected C3040 / C3042 got S3041, S112, S3041, socket open, the tab hidden and the page showing "Chức năng chưa mở". Never recorded. Next: C3190/S3191.
+
+Round 109: C3190/S3191 is "Công bố tỷ lệ" (published odds; main.js plugin "congbo", enums Dit Open 3190 / Hit Content 3191; parser `E` and table renderer `_` in chunk-22O5D5QP; mobile m-cong-bo). The "Tỷ lệ" button sits in the skill window (chunk-BLBIHD3I .skill-tl-btn, and chunk-ZJ2GL3RQ) and works only while feature 9142 (0x23b6) is open. C3190 Open is empty; S3191 Content is one str of JSON {the: [{ten, ghi?, nhom: [{ten, bang: [{tieu?, luoi?, cot, dong: [{o, icon?}], ghi?}]}]}]}: tabs, sub-tabs and tables, a row's first cell gets the item icon. server/src/gameplay/cong-bo.cjs (live only) publishes the odds this server really rolls: tab "Rơi đồ" from drop-rules.json and drop-tables.json (generic pools, the four bands with pools, boss bonus; per item = pool chance × weight share, normal monsters skip boss-only items; caps and the copper formula in the note), tab "Chiến Hồn" from the recorded S2809 table (NPC rates per quality and Chiêu Hồn). unlocks.cjs opens 9142 on the live build. Tests cong-bo.test.cjs (checked with the client's own parser) and the feature-unlocks live case. Browser: Võ công → Tỷ lệ sent C3190, got S3191, and the window showed both tabs, the six drop sub-tabs and the tables with item icons. Never recorded. Next: ScenePx C/S 11550-11551.
+
+Round 110: ScenePx C11550 / S11551 is only an enum member (chunk-NRLTKW3R, next to Hello and Walk); no chunk sends or handles it, so there is nothing to serve. Taken next: 13740-13742 and 14880-14882 (chunk-ZAGIPW7D) are two tabs of the gift window ("Nhận quà"): "Tiệm Đổi Bảo" (fixed material exchange; Be Mo 13740 / Doi 13741, Se Data 13742) and "Hồi Thu Đồ Dư" (turn leftover items into its materials; He Mo 14880 / Doi 14881, Re Data 14882); main.js plugin "gift" wires dcdMo / dcdDoi / htMo / htDoi and both read the body with `Oe`. Mo is empty and is re-sent when the bag changes while a tab is open; Doi is i32 row, then u8 picked reward + i32 times when times > 1, else u8 picked reward only for a "Chọn 1 món" row (4, 5 or 9 bytes). Data: u8 on (0 shows "Tính năng tạm khoá, vui lòng thử lại sau."), u8 TPoint rows allowed, u16 tabs x (str, u16 sub-tabs x (str, u16 rows x (i32 row, u8 limit kind 0/day/week/role, i32 max, i32 used, i32 level, u8 pick one, i32 TPoint price, str milestone, u8 reached, u8 n x (i32 id, i32 count, i32 have, str name, i32 icon) in, u8 n x (i32 id, i32 count, u8 bind, i32 hours, str name, i32 icon) out))). The client guide names the original groups and a few rows (45 Thiên Nguyên Tinh Hoa → Thiên Nguyên Thăng Cấp Đơn, 100 Bách Bảo Lệnh → Võ Công Đơn, 2 Kim Bài per milestone), but those materials are in no catalog here (only Võ Công Đơn 9143 is). server/src/gameplay/tiem-doi-bao.cjs (live only) answers both with the closed state and Doi with a notice. Test tiem-doi-bao.test.cjs. Browser: Nhận quà → Tiệm Đổi Bảo got S13742 and Hồi Thu Đồ Dư got S14882, both panes showing the closed line instead of loading, socket open. Never recorded. Next: the lone ids left in the round 100 list (C528 and the rest).
+
+Round 111: the round 100 list recomputed (client-opcodes c4e0 ids that neither the mirror table nor server/src names): what is left is the Công pháp family (closed in round 103 for want of its tables, plus its panels 53901-53909 in main.js and 57381-57386 / 73501-73506 in chunk-GJQPMYSR), the unsent tournament pushes, ScenePx, chunk-666EEOHG S74276, and three false hits: TGZDHHFU `TH` 528 and m-phuc-loi 396 / 522 / 660 are layout sizes, not packets. Taken: arena Pick C911 / S938 (chunk-O7EJMGYU gt.Pick / ut.Pick, reader `Ot`, ConquerWindow setPick / togglePick / pickFlags). Build c4e0fb041d42 adds two matchmaking ticks under the 3vs3 tab: 1 "Bắt cặp theo lực chiến" (teams from 90% of ours), 2 "Bắt cặp theo cấp" (the same 10-level band). C911 is u8 0 (asked when the window opens) or u8 1 + u8 flags (a tick changed); S938 is u8 role (2 = only the leader may change), u8 flags, u8 locked (queued), u16 seconds until a bot team; and C900 Register now carries the flags as a second byte. That was a live-build break: validate() fixed C900 at 1 byte, so pressing Báo danh closed the socket. Fixed: arena.cjs LIVE_SIZES (900: 2) picked by codec.cjs on the live build, C911 checked in validate(). arena.cjs (live only) keeps the flags per role (arena.pick), answers S938 on ask / set / register / leaving the queue, locks them while queued, role is always 1 (players queue alone here) and wait is solo-rules botWaitMs; humans are still matched first come (LOCAL). Tests: two new arena cases; arena / solo / solo-network tests send the two-byte register on the live build. Browser: injected C911 ask / set and C900 register + cancel got S938 1.0.0.0.10, 1.3.0.0.10, 1.3.1.0.10 (locked), 1.3.0.0.10, the socket stayed open, both ticks drawn on and the note read "quá 10 giây chưa có đội sẽ gặp đội máy". Never recorded. Next: none beyond the closed Công pháp family.
+
+Round 112: S74276 / S74277 (chunk-666EEOHG). Decoded: `B` State 0x12224 (74276) / Cfg 0x12225 (74277), `F` Open 0x12223 (74275, i32 -1 + u8 kind, already consumed silently by yuanpan.cjs since build 29ee050459b0). It is a shared channel for three character-panel tabs of 12 worn pieces: kind 1 Hoàng Đạo (feature 2161, pieces from 722229), kind 2 Bàn Quay (feature 2162, from 308353), kind 3 Vương Gia (feature 2248, from 723563). State: i32, u8 kind, then kinds 1 / 2 u8 n x u8 have, kind 3 u8 n x (u8 have, i32 id). Cfg: u8 kind, then kind 1 (reader `cn`) u8 n x (i32 pos, u8 slot, i32 item, 8 x f64 stats, i32 võ công), u8 n x (u8 count, f64 phòng thủ, i32 võ công), i32 võ công max; kind 2 (`dn`) the same with u8 chiến loại + i32 chiến % per piece and f64 tấn công per set row; kind 3 (`Kj`) u8 n x (i32 pos, u8 slot, str name, u8 n x i32 star items), u8 n x (u8 star, 8 x f64, i32 võ công), u8 n x (i32 item, str name, str text), i32 võ công max. None of the three piece sets is in the item catalog, so the features stay closed. LOCAL: yuanpan.cjs (live only) answers Open for kinds 1-3 with an empty State and an empty Cfg (no pieces, max 0) so a tab reached anyway draws empty; other kinds and the mirrored build stay unanswered. Test: yuanpan.test.cjs live case (exact lengths 6 and 7 / 8). Browser: injected C74275 kinds 1, 2, 3 got S74276 / S74277 each (frames 12 / 13, 12 / 13, 12 / 14 bytes), the socket stayed open. Never recorded. Next: S814 (main.js).
+
+Round 113: the list recomputed once more, this time also against the backlog text: 13 c4e0 ids were named nowhere. Six are mirror-build ids handled under their enum names (S218 Proc, S1401 Train, S1601 Gift, S1963 Order, S1966 Clue, C50665 GoiMua), S57264 Result / S57265 Table are the Công pháp family (chunk-GJQPMYSR, next to 52191-57263), and five are new: S814 and S899 in main.js, S1305 in main.js (the gift-event dispatcher beside 0x518-0x51c), C1163 / C1164 in chunk-NOJ5YVWH (the wedding feast). Taken: S814 (0x32e) ReviveTimer, u32 character id + u8 seconds left, read right after the S813 revive prompt handler. Observers float "Thời gian hồi sinh: N" over that corpse once a second (client-side countdown, dropped at 0 or when the character is no longer dead); left 0 just removes it, and when the id is the player's own the client also closes its revive dialog. LOCAL: death.cjs (live only) sends it to the observers (not the dead player) with AUTO_TOWN_SECS when a player dies in the field, and left 0 to the observers and the player on any revive; dungeon deaths keep their own S680 dialog and send none. Tests: two death.test.cjs cases (live: who gets what; mirror: none); the fixture defaults to the mirrored build. Browser: an injected S813 opened "Hồi sinh", S814 for another id left it open, S814 for the own id with 0 closed it, the socket stayed open (the float itself needs a second, dead character in view and was not seen). Never recorded. Next: S899 (main.js, u32 id + i32 effect id, attaches "eid"+N on that character).
+
+Done: S406, S411, S1196, C1197, S1216, C2648/S2650, S2745, S2809 Rates, the tournament (C2960-2968, S2980-2994), the forge (C3110-3111, S3115-3117), S3150-3176, S3251, C10680/S10681, S616/S617, C664/S688; the Công pháp tab family (730-777, 1080-1083, 1184-1188, 1562-1566, 1970-1974, 52191-57263) stays closed for want of its tables; S1513; C806/S819; S839; S2808/C2821; S2985-2994 stay unsent by design; C3040-3043 closed (no table); C3190/S3191; ScenePx unused; 13740-13742 / 14880-14882 closed (no materials). C911/S938 and the two-byte C900, S74276 / S74277 (empty Hoàng Đạo / Bàn Quay / Vương Gia tabs), S814 revive timer. Left: S899, S1305, C1163 / C1164 (wedding feast); the Công pháp family panels 53901-53909, 57381-57386, 73501-73506 stay closed with it
 ids that were never recorded: new cultivation systems, a wheel, a point shop.
 
 ## E. Client systems with no server side yet (build 7c1bebf98598)

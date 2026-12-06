@@ -47,7 +47,7 @@ const FLAG = PK_RULES.guildFlagBuffs;
 module.exports = function pvp({ send, clients, world, scenes, roles, save, notice, members = () => [],
   hp, maxHp, def, flying = () => false, died, refresh, now = Date.now, locked = () => false,
   duelOpp = () => false, arenaMatch = () => false, duelMatch = () => false, onDuelDeath = () => {},
-  alert = () => {}, killed = () => {}, hurt = () => {} }) {
+  alert = () => {}, killed = () => {}, hurt = () => {}, took = () => {} }) {
   // alert(ws, type, other, count): the Trợ Chiến S50692 toast (tro-chien.cjs): 1 attacked (at most once per
   // ALERT_GAP_MS per attacker), 2 killed (an-oan.cjs counts per killer), 3 revenge done (the nth revenge).
   const ALERT_GAP_MS = 20000, lastAlert = new Map(); // LOCAL gap
@@ -173,6 +173,7 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     hurt(peer, ws.role.id); // tro-chien.cjs Sát Trận answers hits
     const damage = Math.max(1, Math.floor(raw - def(v) * 0.2)), before = hp(v), left = Math.max(0, before - damage);
     v.combat.hp = left;
+    took(peer, ws, { skill, dmg: damage, hp: left }); // death-report.cjs (S839)
     const viewers = new Set(world.observers(peer.entity));
     viewers.add(ws); viewers.add(peer);
     for (const p of viewers) {
@@ -205,6 +206,7 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     const left = hp(v) - damage;
     v.combat.hp = left;
     v.combat.inCombatUntil = now() + WINDOW_MS;
+    took(peer, by, { skill: e.id || 0, dmg: damage, hp: left, how: 1 });
     const viewers = new Set(world.observers(peer.entity));
     viewers.add(by); viewers.add(peer);
     for (const p of viewers) {

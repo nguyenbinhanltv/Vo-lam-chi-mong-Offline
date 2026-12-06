@@ -173,6 +173,12 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": asset.type, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
       return res.end(asset.data);
     }
+    // The page the "Sự kiện" button opens (S1196, gameplay/event-page.cjs); ?e= is the banner the player clicked.
+    if (p === gameplay.eventPage.PATH && req.method === "GET") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache",
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" });
+      return res.end(gameplay.eventPage.render(String(u.searchParams.get("e") || "")));
+    }
     // Build c4e0fb041d42 asks GET /api/info (chunk-5N5RS2CZ) for the server clock (`now`, used to sync timers)
     // and GM flags (gm, gmAll, gmTools, xserver). A `dataVersion` that differs from the client's makes it
     // reload the page, so none is sent. The mirror build never asks.
@@ -462,6 +468,7 @@ const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 65536 });
 wss.on("connection", (ws, req) => {
   if (draining || clients.size >= config.maxConnections) { ws.close(1013, "Unavailable"); return; }
   ws.ip = clientIp(req);
+  ws.origin = publicOrigin(req);                    // absolute links the client opens (S1196 event page)
   if (!maintenance.allowed(ws.ip)) { ws.close(1013, "Maintenance"); return; }
   ws.budget = new Budget(config.packetRate, config.packetBurst);
   clients.add(ws);
@@ -593,6 +600,7 @@ wss.on("connection", (ws, req) => {
           arrival.arrived({ send, observers: e => world.observers(e) }, ws, ws.arrival); ws.arrival = null;
           gameplay.effects.restore(ws.entity);
           gameplay.effects.snapshot(ws, ws.entity);
+          gameplay.buffCd.push(ws);
           gameplay.combo.reset(ws,true);
           gameplay.auto.configPacket(ws);
           gameplay.jump.state(ws);
@@ -615,6 +623,8 @@ wss.on("connection", (ws, req) => {
           gameplay.inventory.qualities(ws);              // S1442: item quality colours (docs/ITEM-ASSETS.md)
           gameplay.welfare.login(ws);                    // Phúc lợi: count the login day, push the Hint dots
           gameplay.gift.login(ws);                       // Nhận quà: event-bar dot
+          gameplay.eventPage.login(ws);                  // Sự kiện button (c4e0fb041d42 only)
+          gameplay.pkTarget.login(ws);                   // PK mục tiêu S819, once per connection (c4e0fb041d42 only)
           gameplay.vanTieu.login(ws);                    // Vận tiêu S1063, sent on every scene load as recorded
           gameplay.guildFlag.login(ws);                  // Cờ bang: S1074 flag hour, S1072 tags of flag holders here
           gameplay.doubleExp.login(ws);                  // Giờ nhân đôi notice

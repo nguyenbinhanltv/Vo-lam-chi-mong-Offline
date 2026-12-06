@@ -329,8 +329,9 @@ module.exports = function vanTieu({ send, save, notice = () => {}, scenes = new 
     if (!run || run.status) return;
     if (run.moveAt && now() >= run.moveAt) {
       run.moveAt = 0;
-      const lr = online(run.leader)?.role;
-      if (lr) warp(ws, lr.scene, lr.x, lr.y);
+      // Only to a leader who still runs this guild escort in the open world (not inside a dungeon copy).
+      const lws = online(run.leader), lr = lws?.role, lrun = lr?.vanTieu?.run;
+      if (lr && !lws.place && !ws.place && lrun?.type === GUILD && !lrun.status && lr.id === run.leader) warp(ws, lr.scene, lr.x, lr.y);
       save();
       return;
     }

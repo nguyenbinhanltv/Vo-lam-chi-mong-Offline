@@ -44,7 +44,8 @@ function harness(count = 6, overrides = {}) {
       .u8(0).u8(0).u8(0).i32(it.durMax || 0).u8(0).u8(0).u8(0).u8(0),
     transfer: (ws, scene) => { ws.role.scene = scene; return true; },
     now: () => clock,
-    options: overrides,
+    options: (({ build, ...rest }) => rest)(overrides),
+    build: overrides.build ?? require('../src/build.cjs').MIRROR,
   });
   return {
     api, sent, clients, roles: roleList,
@@ -361,4 +362,31 @@ test('logout clears the queue and forfeits a live match', () => {
   h.api.logout(h.peers[0]);
   assert.equal(h.api.state(h.roles[0]).lockedUntil, h.now() + 3600000, 'dropping out mid-match still locks');
   assert.equal(h.api.inArena(h.peers[0]), false);
+});
+
+test('live build: matchmaking ticks (C911 / S938) and the two-byte register', () => {
+  const { LIVE } = require('../src/build.cjs');
+  const h = harness(1, { build: LIVE });
+  const [ws] = h.peers;
+  const pick = () => { const q = read(h.last(ws, 938).body); const v = { role: q.u8(), flags: q.u8(), locked: q.u8(), wait: q.u16() }; assert.equal(q.left, 0); return v; };
+  assert.equal(h.api.handle(ws, 911, Buffer.from([0])), true);
+  assert.deepEqual(pick(), { role: 1, flags: 0, locked: 0, wait: 0 });
+  h.api.handle(ws, 911, Buffer.from([1, 3]));
+  assert.deepEqual(pick(), { role: 1, flags: 3, locked: 0, wait: 0 });
+  assert.equal(h.roles[0].arena.pick, 3);
+  assert.throws(() => h.api.handle(ws, 900, Buffer.from([1])), /length/);
+  h.api.handle(ws, 900, Buffer.from([1, 2]));                       // register with "theo cấp" only
+  assert.deepEqual(pick(), { role: 1, flags: 2, locked: 1, wait: 0 });
+  h.api.handle(ws, 911, Buffer.from([1, 1]));                       // locked while queued
+  assert.equal(pick().flags, 2);
+  h.api.handle(ws, 900, Buffer.from([1, 2]));                       // register again = cancel, the ticks unlock
+  assert.deepEqual(pick(), { role: 1, flags: 2, locked: 0, wait: 0 });
+  assert.throws(() => h.api.handle(ws, 911, Buffer.from([1])), /length/);
+  assert.deepEqual(factory.LIVE_SIZES[900], 2);
+});
+
+test('mirror build: C911 is not consumed and C900 stays one byte', () => {
+  const h = harness(1);
+  assert.equal(h.api.handle(h.peers[0], 911, Buffer.from([0])), false);
+  assert.throws(() => h.api.handle(h.peers[0], 900, Buffer.from([1, 0])), /length/);
 });
