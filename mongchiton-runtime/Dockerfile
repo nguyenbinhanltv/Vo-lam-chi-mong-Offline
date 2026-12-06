@@ -2,11 +2,11 @@
 # The mirrored client is baked in (several GB), so the image is large but needs no volume for it.
 FROM node:24-bookworm-slim
 
+# TRUST_PROXY is not baked in: set it only where an ingress fronts the pod (deploy/k8s/deployment.yaml).
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3100 \
     OFFLINE=1 \
-    TRUST_PROXY=1 \
     CDN_MISS_LOG=/app/server/storage/cdn-misses.json
 
 WORKDIR /app

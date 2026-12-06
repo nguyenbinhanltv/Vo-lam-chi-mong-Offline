@@ -74,7 +74,7 @@ Rancher UI, on the target cluster:
    3. `deployment.yaml`, after replacing `image: mongchiton` with the full image, because Import YAML does not run kustomize
    4. `service.yaml`
    5. `ingress.yaml`
-   6. `networkpolicy.yaml`: check that its namespace selectors match where your ingress controller runs (`kubectl get pods -A | grep ingress`).
+   6. `networkpolicy.yaml`: it admits only pods labelled `app.kubernetes.io/name: ingress-nginx` (namespace `ingress-nginx`) or `rke2-ingress-nginx` (namespace `kube-system`). Check yours with `kubectl get pods -A --show-labels | grep ingress` and adjust.
 
    With `kubectl` configured (Rancher → cluster → Download KubeConfig), the same is one command run from `mongchiton-runtime/`:
 
@@ -94,7 +94,7 @@ Open `https://your-domain/`, register at `/dang-ky/`, and play.
 ### k3s with Traefik instead of ingress-nginx
 
 1. Set `ingressClassName: traefik` and drop the `nginx.ingress.kubernetes.io/*` annotations. Traefik handles WebSocket upgrades by default and has no idle timeout on them.
-2. In `networkpolicy.yaml`, allow the namespace Traefik runs in (`kube-system` on k3s).
+2. In `networkpolicy.yaml`, allow the Traefik pods instead (`kube-system`, `app.kubernetes.io/name: traefik` on k3s).
 3. Traefik does not set `X-Real-IP`. Add a Middleware that sets it, or set `TRUST_PROXY` to `0`, in which case all players appear as the Traefik pod.
 
 ## 4. Admin panel
