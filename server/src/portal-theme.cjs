@@ -3,7 +3,7 @@
 //
 // The portal's DOM is built by the mirrored portal-main.js and is never edited. This layer only
 // adds a stylesheet after the portal's own portal.css (so it wins on equal specificity) and points
-// the favicon at the project's icon. Behaviour is untouched: same elements, same handlers, same
+// the favicon at the project's icon (server/public/brand/, src/brand.cjs). Behaviour is untouched: same elements, same handlers, same
 // /lapi and /api calls. Files are served from server/public/portal-theme/ at /portal-theme/*.
 //
 // PORTAL_THEME=0 serves the portal exactly as mirrored (and /portal-theme/* is a 404).
@@ -58,8 +58,8 @@ function createPortalTheme({ enabled = process.env.PORTAL_THEME !== "0", dir = D
     const v = version();
     return text
       .replace(PORTAL_CSS, `${PORTAL_CSS}<link rel="stylesheet" href="${PREFIX}theme.css?v=${v}">`)
-      .replace(ICON, `<link rel="icon" href="${PREFIX}icon-32.png" type="image/png">`)
-      .replace(TOUCH_ICON, `<link rel="apple-touch-icon" href="${PREFIX}icon-180.png">`);
+      .replace(ICON, `<link rel="icon" href="/brand/icon-32.png" type="image/png">`)
+      .replace(TOUCH_ICON, `<link rel="apple-touch-icon" href="/brand/icon-180.png">`);
   }
 
   // Static files under /portal-theme/. Returns null when the path is not ours or the file is absent.

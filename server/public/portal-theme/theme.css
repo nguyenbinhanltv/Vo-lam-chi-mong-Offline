@@ -15,14 +15,8 @@
   --t-page: #1b1a20;
   --t-bg: url("/portal-theme/bg.webp");
   --t-overlay: linear-gradient(180deg, rgba(16, 14, 20, 0) 55%, rgba(16, 14, 20, .55) 100%);
-  --t-icon: url("/portal-theme/icon-256.png");
-  --t-icon-radius: 0;
-  --t-icon-shadow: none;
-  --t-brand-ink: #ffffff;
-  --t-brand-muted: #d9d4e4;
-  --t-brand-shadow: 0 2px 10px rgba(0, 0, 0, .65);
-  --t-brand-plate: rgba(20, 18, 26, .72);
-  --t-brand-pad: 8px 18px 8px 10px;
+  --t-brand-plate: none;
+  --t-brand-pad: 0;
   --t-hero-filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)) drop-shadow(0 22px 26px rgba(0, 0, 0, .5));
   --t-hero-l2: 14vw;
   --t-plate-l2: 18vw;

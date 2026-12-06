@@ -40,6 +40,8 @@ const clientPatches = require("./client-patches.cjs").createPatcher();
 const mobtalk = require("./mobtalk.cjs").createMobtalk();
 // Theme for the portal and register page (server/public/portal-theme/, PORTAL_THEME=0 disables).
 const portalTheme = require("./portal-theme.cjs").createPortalTheme();
+// The project's logo and favicons in place of the publisher's (server/public/brand/, BRAND=0 disables).
+const brand = require("./brand.cjs").createBrand();
 const PORTAL_INDEX = new Set([path.join(WEB, "index.html"), ...(WEB_BUILD ? [path.join(WEB_BUILD, "index.html")] : [])]);
 // Public origin of this request (behind nginx: Host + X-Forwarded-Proto). The client only
 // accepts absolute URLs for the portal and game page links.
@@ -180,6 +182,15 @@ const server = http.createServer(async (req, res) => {
       if (!asset) { res.writeHead(404); return res.end("Not found"); }
       res.writeHead(200, { "Content-Type": asset.type, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
       return res.end(asset.data);
+    }
+    // Logo/favicon overrides win over the mirror, the build dir and the upstream CDN fetch. no-cache +
+    // ETag so a browser that cached the publisher's logo under the same URL revalidates.
+    const brandAsset = brand.serve(p);
+    if (brandAsset) {
+      const headers = { "Content-Type": brandAsset.type, "Cache-Control": "no-cache", ETag: brandAsset.etag, "X-Content-Type-Options": "nosniff" };
+      if (req.headers["if-none-match"] === brandAsset.etag) { res.writeHead(304, headers); return res.end(); }
+      res.writeHead(200, headers);
+      return res.end(req.method === "HEAD" ? undefined : brandAsset.data);
     }
     // The page the "Sự kiện" button opens (S1196, gameplay/event-page.cjs); ?e= is the banner the player clicked.
     if (p === gameplay.eventPage.PATH && req.method === "GET") {

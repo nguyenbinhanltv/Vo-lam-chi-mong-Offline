@@ -13,8 +13,8 @@ test("portal theme injects its stylesheet and icons into the mirrored portal", (
   const html = fs.readFileSync(INDEX, "utf8");
   const out = createPortalTheme({ enabled: true, log: quiet }).injectPortal(html);
   assert.match(out, /css\/portal\.css" crossorigin="anonymous"><link rel="stylesheet" href="\/portal-theme\/theme\.css\?v=\w+">/);
-  assert.match(out, /<link rel="icon" href="\/portal-theme\/icon-32\.png" type="image\/png">/);
-  assert.match(out, /<link rel="apple-touch-icon" href="\/portal-theme\/icon-180\.png">/);
+  assert.match(out, /<link rel="icon" href="\/brand\/icon-32\.png" type="image\/png">/);
+  assert.match(out, /<link rel="apple-touch-icon" href="\/brand\/icon-180\.png">/);
   // Scripts are untouched: same tags in the same order.
   const scripts = (s) => s.match(/<script[^>]*>/g);
   assert.deepEqual(scripts(out), scripts(html));
@@ -32,7 +32,7 @@ test("portal theme leaves the page alone when disabled or when the page does not
 
 test("portal theme serves its own files only", () => {
   const theme = createPortalTheme({ enabled: true, log: quiet });
-  for (const f of ["theme.css", "base.css", "bg.webp", "icon-32.png", "icon-180.png", "icon-256.png"]) {
+  for (const f of ["theme.css", "base.css", "bg.webp"]) {
     const asset = theme.serve(`/portal-theme/${f}`);
     assert.ok(asset, f);
     assert.ok(asset.data.length > 0, f);

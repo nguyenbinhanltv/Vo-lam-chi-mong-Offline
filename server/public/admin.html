@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Quản trị — Mộng Chí Tôn</title>
+<title>Quản trị — Võ Lâm Chân Mệnh</title>
+<link rel="icon" href="/brand/icon-32.png" type="image/png">
 <style>
   :root {
     --bg: #f4f1ea; --panel: #fffdf8; --line: #ddd5c4; --text: #2b2620; --muted: #7a6f60;
@@ -29,6 +30,7 @@
   .hidden { display: none !important; }
 
   #login { max-width: 380px; margin: 12vh auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 26px; }
+  #login .brand-mark { display: block; margin-bottom: 10px; }
   #login p { margin: 8px 0 16px; color: var(--muted); }
   #login form { display: flex; gap: 8px; }
   #login input { flex: 1; }
@@ -90,7 +92,8 @@
 <body>
 
 <section id="login" class="hidden">
-  <h1>Quản trị Mộng Chí Tôn</h1>
+  <img class="brand-mark" src="/brand/icon-48.png" width="48" height="48" alt="">
+  <h1>Quản trị Võ Lâm Chân Mệnh</h1>
   <p>Nhập mã quản trị (<code>ADMIN_TOKEN</code> của máy chủ).</p>
   <form id="login-form">
     <input id="token" type="password" autocomplete="current-password" placeholder="Mã quản trị" required>
@@ -101,6 +104,7 @@
 
 <div id="app" class="hidden">
   <header>
+    <img class="brand-mark" src="/brand/icon-32.png" width="32" height="32" alt="">
     <h1>Quản trị nhân vật</h1>
     <span class="spacer"></span>
     <button id="reload" type="button" title="Tải lại danh sách">Làm mới</button>
