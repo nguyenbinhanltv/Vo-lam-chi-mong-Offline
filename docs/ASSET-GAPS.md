@@ -41,7 +41,7 @@ P2 = niche, paid-only or blocked. **Effort**: S ≤ ½ day, M ≈ 1–2 days, L 
 
 | # | Step | Covers | Source | Effort | Prio |
 |---|---|---|---|---|---|
-| 1 | Fetch the 2 mount avatars the runtime log saw (`mid777842568`, `mid777843114`), then `--dry-run` the probe ranges | client art | CDN | S | P0 |
+| 1 | **Done 2026-12-06.** Dry-run, then fetch runs repeated until one downloaded nothing: 414 files (110 MB) added to the mirror; `--verify` reports 0 missing. The 2 runtime-logged mount avatars turned out to be CDN 404s | client art | CDN | S | P0 |
 | 2 | Re-enable features that were closed only for want of catalog items. **Done for antiques** (2026-12-06): 20041–20240 drop from the monster and scene `shouji.json` names (`shouji.collectDrops`, LOCAL rate `collectKillsPerGood`). The rest were checked and stay closed for a reason other than the item: the Sóc Báu wheel lacks prize tables and a nut source, Tinh Linh / Thần Khí / 12 Con Giáp are c4e0-only and lack their tables (S3117, S3041), gold nuts S1305 are unbuilt, and the card board already accepts 9150 | items/economy | PUB (already in repo) | M | P0 |
 | 3 | Field-monster census: walk every field scene with capture on and export S13/S103 monster rows. Only 11 of 144 scenes have captured entities; 1,290 volamcm models are unverified | combat/monsters | CAP | L | P0 |
 | 4 | Measure the LOCAL economy constants from the long auto-training recordings: EXP and coin per kill, respawn time, drop frequency per band | combat, items | MEAS | M | P0 |
@@ -153,30 +153,30 @@ The 62 scenes with no monsters (`world-coverage.json`):
 
 ## 5. Client art and audio
 
-`fetch-assets.cjs --verify` (offline, run 2026-12-06):
+`fetch-assets.cjs --verify` after the 2026-12-06 fetch:
 
 | Category | Listed | Present | Missing locally | Known CDN 404 |
 |---|---:|---:|---:|---:|
 | code | 1,476 | 1,476 | 0 | 0 |
 | data | 237 | 235 | 0 | 2 |
 | map | 13,760 | 13,760 | 0 | 0 |
-| avatar | 8,319 | 3,073 | 3,634 | 1,612 |
+| avatar | 8,938 | 3,179 | 0 | 5,759 |
 | bgm | 35 | 35 | 0 | 0 |
 | sfx | 1 | 1 | 0 | 0 |
-| ico | 119,125 | 29,049 | 77,420 | 12,656 |
+| ico | 120,431 | 29,357 | 0 | 91,074 |
 | ui | 467 | 156 | 0 | 311 |
 | art | 16,376 | 15,244 | 0 | 1,132 |
 
-The 81,054 "missing" paths are almost all **probe candidates**, not known files. Since the last audit
-(58,279 paths, 0 missing), the probe ranges have grown: avatar `mid`/`midm` up to 777843552 and
-`eid` 1–65 / 991981–992042; icons 1629–84560. A `--dry-run` would HEAD these 81,054 candidates
-(icons 38,197 small + 39,223 big, avatars 1,693 `mid` + 1,815 `midm` + 126 `eid`) and report how many
-exist and their size, writing nothing. The real hits are expected to be a small fraction.
+How it got there: the probe ranges had grown since the last audit (58,279 paths), leaving 81,054
+unprobed candidates. A `--dry-run` found 332 real files (29.1 MB: 40 avatars, 292 icons). Each hit
+near a range edge grows that range, so the fetch was repeated 10 times until a run downloaded
+nothing: 414 files, 110 MB in all (106 encrypted avatar/effect files under `rese/`, 160 small and
+148 big icons). Every other candidate is now a recorded 404 in `resolved-data/cdn-absent.json`.
 
 | Item | Used in | Status | Player impact | Best way | Effort | Prio |
 |---|---|---|---|---|---|---|
-| Mount avatars `clothes/mid777842568.tse`, `mid777843114.tse`: requested at runtime, not a known 404 | mounts | missing | Mount drawn invisible | CDN: `node server/scripts/fetch-assets.cjs --from-misses` | S | P0 |
-| Unprobed avatar/icon ids in the grown ranges (above) | all panels | unknown | Possible blank icons | CDN: `--dry-run` first, then a normal run until it downloads 0 | M | P1 |
+| Mount avatars `clothes/mid777842568.tse`, `mid777843114.tse`, requested at runtime | mounts | CDN 404 (checked 2026-12-06) | Mount drawn invisible, same as the original | NONE. Find which mount asks for them (runtime log) and whether its model id is wrong in our data | S | P2 |
+| Avatar/icon ids outside every probed range | all panels | unknown | Possible blank art | Runtime capture (`CDN_MISS_LOG`) while play-testing, then `--from-misses` | S | P2 |
 | 102 catalog items with no small icon: 94 have no icon id in any source (73 are the 320001… Hoàng Đạo/star pieces, 15 bows 1141xx and darts 1181xx whose `weapon.json` rows carry only an avatar), 8 have an icon id the CDN lacks (21055, 721070, 732243/732244, 735126–735144) | `item-asset-coverage.json` (regenerated 2026-12-06 with the publisher layer: 4,527 items, 4,425 with icon, 4,405 with big icon, 0 without a name) | missing | Blank icon in the bag for those items | CAP: S240 of the item when shown in a panel gives its icon id. Bows/darts: DEC the weapon panel (it may draw them from the avatar). Then re-run `item-assets.cjs` | S | P2 |
 | 4 Tinh Linh spirit models (734354 → 12577, 734503 → 13640, 734504 → 13693, 734590 → 12611) not in the mirror | `item-asset-coverage.json` `modelMissing` | missing | None on the mirror (Tinh Linh is c4e0-only) | CDN: fetch the four `clothes/mid<model>` when the mirror moves to c4e0 | S | P2 |
 | 6 catalog big icons the CDN does not have (732243, 732244, 735126, 735132, 735138, 735144); the CDN 404 list also holds 2145, 2166, 2176, 2855, 3138, 3312, 3929, 4000, 4003, 5746, 6145 | ico_big | missing at source | Big icon blank (same on the original) | NONE. Optional serve-time fallback to the small icon, marked local | S | P2 |
