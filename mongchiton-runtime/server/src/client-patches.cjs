@@ -14,10 +14,13 @@
 // event-bar buttons that lead to the publisher's launcher and top-up. The quest gates
 // themselves are server-driven and are opened in gameplay/unlocks.cjs and gameplay/weapon.cjs.
 // See docs/FEATURE-UNLOCKS.md.
+// Each client build has its own list (the chunk names and decoder calls differ); CLIENT_BUILD picks one
+// (src/build.cjs). The live build's sites were found by decoding its string tables for the same texts.
 const crypto = require('crypto');
+const clientBuild = require('./build.cjs');
 
-const BUILD = 'v/7c1bebf98598/src/';
-const PATCHES = Object.freeze([
+const BUILD = 'v/' + clientBuild.MIRROR + '/src/';
+const MIRROR_PATCHES = Object.freeze([
   {
     id: 'anqi-tip',
     file: BUILD + 'chunk-X7RXBXQZ.js',
@@ -65,6 +68,39 @@ const PATCHES = Object.freeze([
   },
 ]);
 
+// Build c4e0fb041d42: the same texts, at their new sites. Its main.js also gained a second Đan điền guide
+// step ('text':()=>b(0xa1b), the same words on one line), patched the same way. The settings entry
+// 'info':b(0x179f) ("Đan điền mở sau nhiệm vụ của Trưởng Lão ở Tương Dương, ...") occurs twice with the same
+// context, so it cannot be an exact-once patch and is left as is.
+const LIVE = 'v/' + clientBuild.LIVE + '/src/';
+const LIVE_PATCHES = Object.freeze([
+  { id: 'anqi-tip', file: LIVE + 'chunk-M24PM2CQ.js', find: "'anqiTip':f(0x362)", replace: MIRROR_PATCHES[0].replace },
+  { id: 'bow-tip', file: LIVE + 'chunk-M24PM2CQ.js', find: "'bowTip':f(0x1e5)", replace: MIRROR_PATCHES[1].replace },
+  { id: 'anqi-view-none', file: LIVE + 'chunk-M24PM2CQ.js', find: "'viewNone':f(0x136)", replace: MIRROR_PATCHES[2].replace },
+  {
+    id: 'dantian-tip',
+    file: LIVE + 'chunk-RPVXSAR3.js',
+    find: ',l=i(0x1f0),',
+    replace: ',l="Nhân vật đạt cấp 65 có thể tu luyện Đan Điền",',
+  },
+  { id: 'dantian-guide', file: LIVE + 'main.js', find: "'text':()=>b(0x2db2)", replace: MIRROR_PATCHES[4].replace },
+  {
+    id: 'dantian-guide-2',
+    file: LIVE + 'main.js',
+    // "Đan điền: mở sau nhiệm vụ của Trưởng Lão ở Tương Dương; nâng cấp tầng để tăng thuộc tính."
+    find: "'text':()=>b(0xa1b)",
+    replace: "'text':()=>\"Đan điền: mở khi đạt cấp 65; nâng cấp tầng để tăng thuộc tính.\"",
+  },
+  {
+    id: 'eventbar-hide-launcher-nap',
+    file: 'v/' + clientBuild.LIVE + '/css/eventbar.css',
+    find: MIRROR_PATCHES[5].find,
+    replace: MIRROR_PATCHES[5].replace,
+  },
+]);
+const PATCHES_BY_BUILD = Object.freeze({ [clientBuild.MIRROR]: MIRROR_PATCHES, [clientBuild.LIVE]: LIVE_PATCHES });
+const PATCHES = PATCHES_BY_BUILD[clientBuild.BUILD];
+
 function count(text, find) {
   let n = 0;
   for (let i = text.indexOf(find); i >= 0; i = text.indexOf(find, i + find.length)) n++;
@@ -96,7 +132,7 @@ function createPatcher({ enabled = process.env.CLIENT_PATCHES !== '0', patches =
         warned.add(file + key);
         warn(
           `[client-patches] ${file}: ${bad.map((p) => `${p.id} (khớp ${count(text, p.find)} lần, cần đúng 1)`).join(', ')}` +
-            ' — phục vụ file gốc không vá. Bản client khác build 7c1bebf98598? Cập nhật server/src/client-patches.cjs.',
+            ' — phục vụ file gốc không vá. Bản client khác build ' + clientBuild.BUILD + '? Cập nhật server/src/client-patches.cjs.',
         );
       }
       result = { text, applied: [], etag: null };
@@ -112,4 +148,4 @@ function createPatcher({ enabled = process.env.CLIENT_PATCHES !== '0', patches =
   return { apply, enabled, files: [...byFile.keys()] };
 }
 
-module.exports = { createPatcher, PATCHES, count };
+module.exports = { createPatcher, PATCHES, PATCHES_BY_BUILD, count };

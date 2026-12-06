@@ -1,0 +1,6 @@
+{
+  "what": "Thích Khách views on the original game: the login state and marks pushes, the intro (HUD button 'Nhiệm vụ Thích Khách', Reward kind 3) and the Tiền Trang Ngầm bank (Bank).",
+  "build": "c4e0fb041d42 (live); same ids and readers as 7c1bebf98598.",
+  "recorded": "2026-12-06, auto page. No order was taken; nothing costing tpoint or silver was sent.",
+  "cleaning": "capture-decode.cjs export --ids 1944-1967 with the account literals redacted, trimmed to the login pushes and the two asks. The packets hold no player names."
+}

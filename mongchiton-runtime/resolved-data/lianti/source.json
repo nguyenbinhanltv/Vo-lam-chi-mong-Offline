@@ -1,0 +1,14 @@
+{
+  "about": "Luyện thể (Rèn luyện tab) packets recorded on the original game on 2026-12-06 by opening the character window's Rèn luyện tab on the auto page (server/scripts/capture-ws.cjs), exported with capture-decode.cjs export (ids 740, 745, 750, 757, 758).",
+  "build": "c4e0fb041d42 (the live client). The server writes the 7c1bebf98598 layouts (chunk-R36NKMCD readers: config y/D, state z/B).",
+  "observed": [
+    "S757 comes at login with the other cultivation states; a new level-18 role is realm 1 with nothing used.",
+    "C740 05 00000000 opens the tab and gets S750 (system 5, version 0x1222c653, 8 realms) and S757.",
+    "The live S750 has 101 bytes and S757 17 bytes past what the mirrored readers take.",
+    "Each realm names its food, the monster and map that drop it and a tile (location), the Bồ Đề Đơn count, a success chance (prob/10000) and luckyMin; the blessing goal is 900; Bồ Đề Đơn thần kỳ (9113) is offered from realm 4."
+  ],
+  "local": [
+    "No food was eaten and no upgrade tried on the original (they use items).",
+    "Each food moves the bars evenly from the previous realm's caps to this realm's; a failed upgrade adds luckyMin blessing and a full blessing always succeeds; the food drops at 30% from its monster in its map; resist values are not applied to combat."
+  ]
+}

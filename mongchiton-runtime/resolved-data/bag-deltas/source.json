@@ -1,0 +1,13 @@
+{
+  "about": "Bag and equipment deltas (S242 Update, S243 Remove) as recorded on the original game on 2026-12-06 while the auto page trained in the field. Recorded with server/scripts/capture-ws.cjs and cleaned with capture-decode.cjs export (ids 242,243,245). The two S241 lists at login were left out: they are the whole bag.",
+  "build": "c4e0fb041d42 (the live client); S241-S243 and the record layout are the same in 7c1bebf98598 (chunk-LTSCT4IL `I`)",
+  "observed": [
+    "S241 List is sent only at login, once for the bag and once for the body. Every later change is a delta.",
+    "S242 Update is u16 n then n item records (i16 slot, i32 id, i32 count, u8 quality, u8 flags, then the instance tail). A potion drink is one record for the potion slot with the count lowered by one, sent right after S212 and right before S245 Cooldown.",
+    "S243 Remove is u16 n then n x i16 slot. The last potion of a stack is removed this way instead of an S242 with count 0.",
+    "Worn gear loses durability in combat: 54 S242 records were for body slots 1, 3, 4 and 6, each with dur lowered by one or two (for example 146 to 144 of 150)."
+  ],
+  "local": [
+    "A diff that both fills and empties bag slots (a move or a sort) is sent as a full S241, so that the client does not replay its new-item notices. The original's packets for a move or a sort were not recorded."
+  ]
+}

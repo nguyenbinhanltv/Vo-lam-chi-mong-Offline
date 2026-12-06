@@ -1,0 +1,13 @@
+{
+  "about": "Channel switching (Đổi kênh) as recorded on the original game on 2026-12-06. Recorded with server/scripts/capture-ws.cjs and cleaned with capture-decode.cjs export (ids 1900,1901,1910,1911,1913). The role name and the account name were redacted.",
+  "build": "c4e0fb041d42 (the live client); the ids and enums also exist in 7c1bebf98598",
+  "observed": [
+    "C1900 (empty) asks for the list. S1910 answers: i32, u8 n, then n x (u8 id, str name, i32 count), then extra bytes the client reads as the phone-check list. Eight channels were listed. The client sorts them by population and notes that later rows are more crowded.",
+    "C1901 u8 id requests a switch. While the role is in combat, the server answers only with S112 type 1, 'Sau khi rời trạng thái chiến đấu có thể đổi kênh, còn: N giây' (N = 29 when asked right after a hit). Nothing else follows; the player has to ask again.",
+    "Out of combat, the server re-enters the same scene on the new channel: S113, S3172, S102 EnterScene (same scene id), S1911 (u8 id, str 'Kênh N', u8, u8). The client then sends C2 SceneReady and receives the full scene entry again (S103 entities, state pushes), plus S1913 u16 = players on this map.",
+    "The client refuses to resend the same channel within 30 s (0x7530) and says 'already on this channel' for the current one (main.js channel menu)."
+  ],
+  "local": [
+    "The combat window length is taken as 30 s from the countdown. It was not measured from the last hit."
+  ]
+}

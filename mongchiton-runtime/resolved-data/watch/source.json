@@ -1,0 +1,6 @@
+{
+  "what": "Xem trận list polls on the original game: C1720 for kinds 1-4 and the S1730 answers (no rows, schedule part).",
+  "build": "c4e0fb041d42 (live; it polls kinds 1-4, the mirrored 7c1bebf98598 client asks kinds 1 and 2 with the same reader).",
+  "recorded": "2026-12-06, auto page, while the siege panel's Xem trận box was up. Trimmed to the first two poll rounds.",
+  "cleaning": "capture-decode.cjs export --ids 1720-1733 with the account literals redacted. No names in the packets."
+}

@@ -1,7 +1,10 @@
 // Enumerates every CDN asset the mirrored client (build 7c1bebf98598) can request and downloads the
 // missing ones into client/cdn-mct.tepaylink.vn/h5, so the game runs with no internet (see OFFLINE=1).
 //
-// Usage: node server/scripts/fetch-assets.cjs [--dry-run | --verify] [--only=cat,cat] [--concurrency=N]
+// Usage: node server/scripts/fetch-assets.cjs [--dry-run | --verify] [--only=cat,cat] [--concurrency=N] [--build=id]
+//   --build=    another build's v/<build>/ tree (default 7c1bebf98598, the mirrored one). Its src/ must already
+//               be downloaded; the build-independent rese/, res/ and art/ paths are shared with the mirror.
+//               CDN 404s of another build go to resolved-data/cdn-absent-<build>.json.
 //   (default)   download what is missing; resumable (existing files are skipped, writes go via .part)
 //   --dry-run   HEAD every missing file and report count and size per category; writes nothing
 //   --verify    no network; list what is still missing locally (known CDN 404s are listed apart)
@@ -40,11 +43,13 @@ const crypto = require('node:crypto');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '../..');
-const BUILD = '7c1bebf98598';
+const MIRROR = '7c1bebf98598';
+const BUILD = (process.argv.find(a => a.startsWith('--build=')) || '').slice(8) || MIRROR;
+if (!/^[0-9a-f]{12}$/.test(BUILD)) throw new Error('--build must be a 12-hex build id');
 const H5 = path.join(ROOT, 'client/cdn-mct.tepaylink.vn/h5');
 const VER = 'v/' + BUILD + '/';
 const UPSTREAM = 'https://cdn-mct.tepaylink.vn/h5/';
-const ABSENT_FILE = path.join(ROOT, 'resolved-data/cdn-absent.json');
+const ABSENT_FILE = path.join(ROOT, BUILD === MIRROR ? 'resolved-data/cdn-absent.json' : `resolved-data/cdn-absent-${BUILD}.json`);
 const CATS = ['code', 'data', 'map', 'avatar', 'bgm', 'sfx', 'ico', 'ui', 'art'];
 
 const args = process.argv.slice(2);
@@ -150,9 +155,17 @@ function harvestData() {
 function enumerateStatic(strings) {
   // code: index.html list, import graph, css, img
   const srcDir = path.join(H5, VER, 'src');
-  const index = fs.readFileSync(path.join(ROOT, 'client/h5.mongchiton.vn/choi/index.html'), 'utf8');
-  for (const m of index.matchAll(/v\/7c1bebf98598\/([\w./-]+\.(?:css|js))/g)) add('code', VER + m[1]);
-  for (const m of index.matchAll(/"(src\/[\w./-]+\.js)"/g)) add('code', VER + m[1]);
+  // The build's boot pages (portal, game, auto): the mirror's live in client/h5.mongchiton.vn, another build's
+  // in client/h5.mongchiton.vn.builds/<build>/ (saved from the original site). Their css links and boot lists
+  // (src/main.js, src/auto-main.js and the preloaded chunks) name files the import graph alone misses.
+  const bootDir = path.join(ROOT, BUILD === MIRROR ? 'client/h5.mongchiton.vn' : `client/h5.mongchiton.vn.builds/${BUILD}`);
+  for (const page of ['index.html', 'choi/index.html', 'auto/index.html']) {
+    const file = path.join(bootDir, page);
+    if (!fs.existsSync(file)) { if (BUILD !== MIRROR) console.warn('no boot page', file); continue; }
+    const index = fs.readFileSync(file, 'utf8');
+    for (const m of index.matchAll(new RegExp(`v/${BUILD}/([\\w./-]+\\.(?:css|js))`, 'g'))) add('code', VER + m[1]);
+    for (const m of index.matchAll(/"(src\/[\w./-]+\.js)"/g)) add('code', VER + m[1]);
+  }
   const seen = new Set(), queue = walk(srcDir, '.js');
   while (queue.length) {
     const f = queue.shift();
@@ -179,6 +192,15 @@ function enumerateStatic(strings) {
     }
   }
   for (const f of walk(path.join(H5, VER, 'data'), '.vdat')) add('code', path.relative(H5, f).replace(/\\/g, '/'));
+  // Another build: the code builds some img/ and vendor/ paths at run time (the portal's brand images in
+  // avif and webp, vendor/three), so try every file the mirror has there under the new build too. The ones
+  // the CDN does not serve for that build end up in its cdn-absent file.
+  if (BUILD !== MIRROR) for (const sub of ['img', 'vendor']) {
+    for (const f of walk(path.join(H5, 'v', MIRROR, sub), '')) add('code', VER + path.relative(path.join(H5, 'v', MIRROR), f).replace(/\\/g, '/'));
+  }
+  // Another build: its data/*.vdat and css (and the css url() targets) appear on a second run, once the
+  // first has fetched them; until then try the mirror's .vdat names.
+  if (BUILD !== MIRROR) for (const f of walk(path.join(H5, 'v', MIRROR, 'data'), '.vdat')) add('code', VER + 'data/' + path.basename(f));
 }
 
 function enumerateData(scenes, tables) {
@@ -361,7 +383,7 @@ async function main() {
   const strings = [];
   for (const f of walk(path.join(H5, VER, 'src'), '.js')) strings.push(...chunkStrings(fs.readFileSync(f, 'utf8')));
   harvestData();
-  const vdatFile = walk(path.join(H5, VER, 'data'), '.vdat')[0];
+  const vdatFile = walk(path.join(H5, VER, 'data'), '.vdat')[0] || walk(path.join(H5, 'v', MIRROR, 'data'), '.vdat')[0];
   const vdat = vdatFile ? readJson(vdatFile) : { scenes: [] };
   const sceneDir = path.join(ROOT, 'resolved-data/scene');
   const byId = new Map(fs.readdirSync(sceneDir).map(f => readJson(path.join(sceneDir, f))).map(s => [s.id, s]));

@@ -1,0 +1,6 @@
+{
+  "feature": "Account settings and the newbie guide (C590/S595/S596, C592/S598), docs/FEATURE-BACKLOG.md C4",
+  "capture": "capture.jsonl: the original's S595 and S598 at login, one settings toggle (C590 key 12 = 1, answered S596 12,1,0) and five guide saves (C592, no answer), from the live build c4e0fb041d42 on the auto page. A second recording on 2026-12-05 had the same S595/S598 bytes.",
+  "layouts": "The live bodies decode with the 7c1bebf98598 readers to the last byte (S595 1 + 107 x 5, S598 1 + 105 x 4).",
+  "local": "The recorded role's settings are a new role's defaults; a new role starts every guide step not done with count 0; no setting is locked; S599 GuideState is never sent."
+}

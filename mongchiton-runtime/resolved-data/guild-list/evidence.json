@@ -1,0 +1,292 @@
+{
+ "about": "Guild list and another guild's Info recorded on the original game on 2026-12-06 by the auto page (server/scripts/capture-ws.cjs): a role with no guild opened the Bang hội panel (C1800 filter 0, 10 a page, page 1) and looked at one listed guild (row menu \"Bang hội\" -> C451). Nothing was applied for. The packets are decoded with the 7c1bebf98598 readers (chunk-TXRBR47T) and every player name, guild name, flag name, notice and title is replaced by a placeholder; ids are renamed guild-N / role-N. The raw frames stay in the git-ignored capture.",
+ "build": "c4e0fb041d42 (live); same layouts in 7c1bebf98598",
+ "sequence": [
+  "C1800 u8 filter, u16 per page, u16 page -> S477 List, then S1440 ListMore in the same tick",
+  "C451 i32 guild -> S478 Info, then S1820 InfoMore in the same tick"
+ ],
+ "S477": {
+  "filter": 0,
+  "page": 1,
+  "pages": 3,
+  "total": 30,
+  "search": "",
+  "rows": [
+   {
+    "id": "guild-1",
+    "name": "<guild name>",
+    "leaderId": "role-1",
+    "leader": "<player>",
+    "leaderOnline": 1,
+    "members": 76,
+    "max": 101,
+    "totalLevel": 6909,
+    "level": 3,
+    "autoJoin": 0,
+    "applied": 0
+   },
+   {
+    "id": "guild-2",
+    "name": "<guild name>",
+    "leaderId": "role-2",
+    "leader": "<player>",
+    "leaderOnline": 1,
+    "members": 85,
+    "max": 100,
+    "totalLevel": 7131,
+    "level": 3,
+    "autoJoin": 0,
+    "applied": 0
+   },
+   {
+    "id": "guild-3",
+    "name": "<guild name>",
+    "leaderId": "role-3",
+    "leader": "<player>",
+    "leaderOnline": 0,
+    "members": 95,
+    "max": 100,
+    "totalLevel": 7247,
+    "level": 3,
+    "autoJoin": 0,
+    "applied": 0
+   },
+   {
+    "id": "guild-4",
+    "name": "<guild name>",
+    "leaderId": "role-4",
+    "leader": "<player>",
+    "leaderOnline": 1,
+    "members": 100,
+    "max": 100,
+    "totalLevel": 7119,
+    "level": 3,
+    "autoJoin": 0,
+    "applied": 0
+   },
+   {
+    "id": "guild-5",
+    "name": "<guild name>",
+    "leaderId": "role-5",
+    "leader": "<player>",
+    "leaderOnline": 1,
+    "members": 43,
+    "max": 100,
+    "totalLevel": 3087,
+    "level": 3,
+    "autoJoin": 0,
+    "applied": 0
+   },
+   {
+    "id": "guild-6",
+    "name": "<guild name>",
+    "leaderId": "role-6",
+    "leader": "<player>",
+    "leaderOnline": 0,
+    "members": 52,
+    "max": 100,
+    "totalLevel": 3746,
+    "level": 2,
+    "autoJoin": 0,
+    "applied": 0
+   },
+   {
+    "id": "guild-7",
+    "name": "<guild name>",
+    "leaderId": "role-7",
+    "leader": "<player>",
+    "leaderOnline": 1,
+    "members": 20,
+    "max": 100,
+    "totalLevel": 1724,
+    "level": 2,
+    "autoJoin": 0,
+    "applied": 0
+   },
+   {
+    "id": "guild-8",
+    "name": "<guild name>",
+    "leaderId": "role-8",
+    "leader": "<player>",
+    "leaderOnline": 1,
+    "members": 100,
+    "max": 100,
+    "totalLevel": 6974,
+    "level": 2,
+    "autoJoin": 0,
+    "applied": 0
+   },
+   {
+    "id": "guild-9",
+    "name": "<guild name>",
+    "leaderId": "role-9",
+    "leader": "<player>",
+    "leaderOnline": 1,
+    "members": 57,
+    "max": 100,
+    "totalLevel": 3793,
+    "level": 2,
+    "autoJoin": 0,
+    "applied": 0
+   },
+   {
+    "id": "guild-10",
+    "name": "<guild name>",
+    "leaderId": "role-10",
+    "leader": "<player>",
+    "leaderOnline": 1,
+    "members": 52,
+    "max": 100,
+    "totalLevel": 3096,
+    "level": 1,
+    "autoJoin": 0,
+    "applied": 0
+   }
+  ]
+ },
+ "S1440": [
+  {
+   "id": "guild-1",
+   "leaderSchool": 1,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  },
+  {
+   "id": "guild-2",
+   "leaderSchool": 1,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  },
+  {
+   "id": "guild-3",
+   "leaderSchool": 2,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  },
+  {
+   "id": "guild-4",
+   "leaderSchool": 1,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  },
+  {
+   "id": "guild-5",
+   "leaderSchool": 4,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  },
+  {
+   "id": "guild-6",
+   "leaderSchool": 2,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  },
+  {
+   "id": "guild-7",
+   "leaderSchool": 2,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  },
+  {
+   "id": "guild-8",
+   "leaderSchool": 1,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  },
+  {
+   "id": "guild-9",
+   "leaderSchool": 1,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  },
+  {
+   "id": "guild-10",
+   "leaderSchool": 1,
+   "flagName": "<flag name>",
+   "bossWeek": 0
+  }
+ ],
+ "C451": {
+  "guild": "guild-3"
+ },
+ "S478": {
+  "id": "guild-3",
+  "found": 1,
+  "name": "<guild name>",
+  "level": 3,
+  "createdAt": "2026-11-01",
+  "leader": "<player>",
+  "members": 95,
+  "max": 100,
+  "totalLevel": 7247,
+  "notice": "<notice>",
+  "autoJoin": 0,
+  "officers": [
+   {
+    "id": "role-3",
+    "name": "<player>",
+    "level": 88,
+    "rank": 1,
+    "title": "<title>",
+    "contrib": 1775,
+    "online": 0
+   },
+   {
+    "id": "role-11",
+    "name": "<player>",
+    "level": 90,
+    "rank": 2,
+    "title": "",
+    "contrib": 1411,
+    "online": 1
+   },
+   {
+    "id": "role-12",
+    "name": "<player>",
+    "level": 90,
+    "rank": 3,
+    "title": "",
+    "contrib": 1216,
+    "online": 1
+   },
+   {
+    "id": "role-13",
+    "name": "<player>",
+    "level": 91,
+    "rank": 4,
+    "title": "",
+    "contrib": 1416,
+    "online": 1
+   },
+   {
+    "id": "role-14",
+    "name": "<player>",
+    "level": 87,
+    "rank": 5,
+    "title": "",
+    "contrib": 1207,
+    "online": 1
+   }
+  ],
+  "mine": 0
+ },
+ "S1820": {
+  "id": "guild-3",
+  "flagName": "<flag name>",
+  "flagImg": 31,
+  "buff": 3003,
+  "bossWeek": 0,
+  "skipHelp": 1,
+  "buffIcon": 3817,
+  "buffName": "Thêm thuộc tính Cờ Bang cấp 3",
+  "buffDesc": "[Sau khi vào bang, tự động được cờ bang bảo vệ, tăng thuộc tính nhân vật]\nCờ bang cấp 3 tăng thuộc tính:\n6% công, 6% phòng, 8% sinh lực\n(Toàn bản đồ) (Cấp cờ bang càng cao thuộc tính tăng càng nhiều)"
+ },
+ "observed": [
+  "S477 row level is the guild level (2-3 here); S1440 gives the leader school (1 Thiếu Lâm, 2 Toàn Chân, 4 Đào Hoa), flag name and bosses this week for each row, in row order.",
+  "S478 for another guild lists only the officers: ranks 1-5, one each, in rank order (the guild has 95 members); mine 0.",
+  "S1820 flag image 31 for a level-3 guild (level x 10 + image); buff 3003 / icon 3817 named for the level-3 flag; skipHelp 1."
+ ],
+ "local": [
+  "Guild levels are the flag levels 1-3 (C1802 FlagUp since round 72, LOCAL costs); flag image = level x 10 + look; no bosses, no flag buff."
+ ]
+}

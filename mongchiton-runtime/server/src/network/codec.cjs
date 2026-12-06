@@ -23,6 +23,10 @@ class Writer {
   i32(v) {
     return this.num("writeInt32BE", 4, v);
   }
+  raw(b) {
+    this.parts.push(Buffer.from(b));
+    return this;
+  }
   f64(v) {
     return this.num("writeDoubleBE", 8, v);
   }
@@ -49,13 +53,41 @@ function frames(data) {
   return result;
 }
 // Imported rather than copied so a module and its validator cannot drift apart.
-const arenaSizes = require('../gameplay/arena.cjs').SIZES;
+// Build c4e0fb041d42 sends C900 with a pick-flags byte (arena.cjs LIVE_SIZES).
+const arenaSizes = require('../build.cjs').isLive() ? require('../gameplay/arena.cjs').LIVE_SIZES : require('../gameplay/arena.cjs').SIZES;
 const huashanSizes = require('../gameplay/huashan.cjs').SIZES;
 const duguSizes = require('../gameplay/dugu.cjs').packets.sizes;
 const dckSizes = require('../gameplay/dck.cjs').packets.sizes;
 const gl18Sizes = require('../gameplay/gl18.cjs').packets.sizes;
 const dantianSizes = require('../gameplay/dantian.cjs').packets.sizes;
 const jingjieSizes = require('../gameplay/jingjie.cjs').packets.sizes;
+const liantiSizes = require('../gameplay/lianti.cjs').packets.sizes;
+const guideSettingsSizes = require('../gameplay/guide-settings.cjs').SIZES;
+const flashShopSizes = require('../gameplay/flash-shop.cjs').SIZES;
+const powerInfoSizes = require('../gameplay/power-info.cjs').SIZES;
+const playerHeadSizes = require('../gameplay/player-head.cjs').SIZES;
+const tieuPhiSizes = require('../gameplay/tieu-phi.cjs').SIZES;
+const depotSizes = require('../gameplay/depot.cjs').SIZES;
+const repairSizes = require('../gameplay/repair.cjs').SIZES;
+const materialMergeSizes = require('../gameplay/material-merge.cjs').SIZES;
+const siegeSizes = require('../gameplay/siege.cjs').SIZES;
+const chienHonSizes = require('../gameplay/chien-hon.cjs').SIZES;
+const conGiapSizes = require('../gameplay/con-giap.cjs').SIZES;
+const congBoSizes = require('../gameplay/cong-bo.cjs').SIZES;
+const tiemDoiBaoSizes = require('../gameplay/tiem-doi-bao.cjs').SIZES;
+const thichKhachSizes = require('../gameplay/thich-khach.cjs').SIZES;
+const formationSizes = require('../gameplay/formation.cjs').SIZES;
+const watchSizes = require('../gameplay/watch.cjs').SIZES;
+const peekSizes = require('../gameplay/peek.cjs').SIZES;
+const lookSizes = require('../gameplay/look.cjs').SIZES;
+const snoopSizes = require('../gameplay/snoop.cjs').SIZES;
+const dazuoSizes = require('../gameplay/dazuo.cjs').SIZES;
+const twitchGiftSizes = require('../gameplay/twitchgift.cjs').SIZES;
+const napTichLuySizes = require('../gameplay/nap-tich-luy.cjs').SIZES;
+const duaTopSizes = require('../gameplay/duatop.cjs').SIZES;
+const tenMauSizes = require('../gameplay/tenmau.cjs').SIZES;
+const cardBoardSizes = require('../gameplay/card-board.cjs').SIZES;
+const bagLockSizes = require('../gameplay/bag-lock.cjs').SIZES;
 const flyingSizes = require('../gameplay/flying-effects.cjs').packets.sizes;
 const feastSizes = require('../gameplay/feast.cjs').packets.sizes;
 const luckycardSizes = require('../gameplay/luckycard.cjs').packets.sizes;
@@ -74,6 +106,8 @@ const voiceSizes = require('../gameplay/voice.cjs').packets.sizes;
 const welfareSizes = require('../gameplay/welfare.cjs').packets.sizes;
 const achievementSizes = require('../gameplay/achievements.cjs').SIZES;
 const giftSizes = require('../gameplay/gift.cjs').SIZES;
+const channelSizes = require('../gameplay/channels.cjs').SIZES;
+const troChienSizes = { ...require('../gameplay/tro-chien.cjs').SIZES, ...require('../gameplay/ho-phap.cjs').SIZES, ...require('../gameplay/tro-chien-panels.cjs').SIZES, ...require('../gameplay/hanh-trang.cjs').SIZES, ...require('../gameplay/an-oan.cjs').SIZES, ...require('../gameplay/sat-tran.cjs').SIZES, ...require('../gameplay/van-tieu.cjs').SIZES, ...require('../gameplay/guild-flag.cjs').SIZES };
 function validate(id, b) {
   const rankSizes = {570:4,571:0,572:4,576:0,577:5,578:1,500:4,502:0,503:4,504:5,505:4,506:1,507:0};
   if (rankSizes[id] !== undefined && b.length !== rankSizes[id]) throw Error("packet length");
@@ -81,7 +115,11 @@ function validate(id, b) {
   if ((id === 2040 || id === 2041) && b.length !== 4) throw Error("packet length");
   // Attack 6: the client's fallback attack sends u32 id + u16 0 (6 bytes); older callers send just the id.
   if (id === 6 && b.length !== 4 && b.length !== 6) throw Error("packet length");
-  const sizes = {801:1,819:10,2:4,3:5,200:8,201:5,370:0,371:16,372:16,1200:1,1201:5,10051:4};
+  // BuffAsk 630: u8 n, n x i32 buff id (the client asks at most 16 at a time).
+  if (id === 630 && (b.length < 1 || b[0] > 16 || b.length !== 1 + b[0] * 4)) throw Error("packet length");
+  // Arena Pick 911 (build c4e0fb041d42): u8 0 asks, u8 1 + u8 flags sets.
+  if (id === 911 && !(b.length === 1 && b[0] === 0) && !(b.length === 2 && b[0] === 1)) throw Error("packet length");
+  const sizes = {801:1,819:10,2:4,3:5,200:8,201:5,370:0,371:16,372:16,1200:1,1201:5,1402:4,1403:3,10051:4};
   if (sizes[id] !== undefined && b.length !== sizes[id]) throw Error("packet length");
   // Fixed-size packets of the systems read out of the client; each module's doc carries the table.
   const systemSizes = {
@@ -89,7 +127,7 @@ function validate(id, b) {
     ...huashanSizes,                                 // Hoa Sơn Luận Kiếm C 2600–2610 (2607 varies)
     ...duguSizes,                                    // Độc Cô C 762–765
     ...dckSizes, ...gl18Sizes,                       // Dịch Cân Kinh C 760/761, GM 775; Giáng Long C 766–768
-    ...dantianSizes, ...jingjieSizes,                // Đan Điền C 740/742, Cảnh giới C 740/743
+    ...dantianSizes, ...jingjieSizes, ...liantiSizes, ...guideSettingsSizes, ...flashShopSizes, ...powerInfoSizes, ...playerHeadSizes, ...tieuPhiSizes, ...depotSizes, ...repairSizes, ...materialMergeSizes, ...siegeSizes, ...chienHonSizes, ...conGiapSizes, ...congBoSizes, ...tiemDoiBaoSizes, ...thichKhachSizes, ...formationSizes, ...watchSizes, ...peekSizes, ...lookSizes, ...snoopSizes, ...dazuoSizes, ...twitchGiftSizes, ...napTichLuySizes, ...duaTopSizes, ...tenMauSizes, ...cardBoardSizes, ...bagLockSizes,                // Đan Điền C 740/742, Cảnh giới C 740/743
     ...flyingSizes,                                  // Hiệu ứng bay C 0xc9e (3230)
     1123: 2, 1124: 3,                                // Đồ Đằng thẻ
     700: 7, 707: 7, 708: 4,                          // Đồ Đằng khắc thuộc tính (shared equip family)
@@ -109,6 +147,7 @@ function validate(id, b) {
     ...voiceSizes,                                   // Thoại C 2322 play (4) / 2323 mute (5); 2320/2321 variable, self-checked
     ...welfareSizes,                                 // Phúc lợi C 530-543 (CodeCheck 540/CodeRedeem 541 vary)
     ...giftSizes,                                    // Nhận quà C 1240–1246
+    ...channelSizes, ...troChienSizes,                                 // Đổi kênh C 1900/1901
     ...achievementSizes,                             // Thành tựu C 573 Claim (4) / 575 Compare (4); 574 Search varies
   };
   if (systemSizes[id] !== undefined && b.length !== systemSizes[id]) throw Error("packet length");

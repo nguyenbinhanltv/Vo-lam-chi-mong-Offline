@@ -124,6 +124,12 @@ test('HTTP: register page, portal flow, ticket redeem, name-only login refused',
     assert.match(await page.text(), /Đăng ký tài khoản/);
     assert.equal((await fetch(base + '/dang-ky', { redirect: 'manual' })).status, 301);
     assert.equal((await (await fetch(base + '/vlcm.client.json')).json()).api, '/lapi');
+    // The live build's clock / GM probe: a server time, no GM, no dataVersion (it would force reloads).
+    const info = await (await fetch(base + '/api/info')).json();
+    assert.ok(Math.abs(info.now - Date.now()) < 60000);
+    assert.equal(info.gm, false);
+    assert.equal('dataVersion' in info, false);
+    assert.equal((await fetch(base + '/debug/client-error', { method: 'POST', body: '{}' })).status, 204);
     const chunk = await (await fetch(base + '/cdn/v/7c1bebf98598/src/chunk-75BPVTPC.js')).text();
     assert.ok(chunk.includes(encodeLiteral('/dang-ky/')));
 

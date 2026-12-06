@@ -1,8 +1,12 @@
 // Server owns movement; S105 drives the original walk animation on each client.
+// A basic attack is S824 Swing (wind-up) and, SWING_MS later, the S109 hit, one every ATTACK_MS: both
+// timings as recorded on the original server (combat/hit.cjs). The original sends no S214 for them.
+const {writeSwing,SWING_MS}=require('../combat/hit.cjs');
+const ATTACK_MS=1500;
 const directions=[[-1,0],[0,-1],[1,0],[0,1],[-1,-1],[1,-1],[1,1],[-1,1]];
 const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 module.exports=({world,collision,effects,send,alive,hurt,random=Math.random})=>{
- const last=new Map();
+ const last=new Map(),swings=new Map();
  function step(d,goal){
   const options=directions.map(([dx,dy])=>({x:d.x+dx,y:d.y+dy})).filter(p=>collision.canStep(d.entity.scene,d.x,d.y,p.x,p.y));
   options.sort((a,b)=>distance(a,goal)-distance(b,goal));
@@ -15,7 +19,20 @@ module.exports=({world,collision,effects,send,alive,hurt,random=Math.random})=>{
   return true;
  }
  // `scene` is the world place key: a scene ID, or a private dungeon copy's key.
+ // A swing lands only if the monster can still act and the target is alive and within reach (LOCAL: 2 tiles).
+ function land(scene,now){
+  const list=swings.get(scene);if(!list?.length)return;
+  const keep=[];
+  for(const s of list){
+   if(now<s.at){keep.push(s);continue;}
+   const d=s.monster,target=world.instances.get(scene)?.entities.get(s.target);
+   if(d.hp<=0||d.respawning||effects.blocked(d.entity)||!target?.peer?.ready||!alive(target.peer)||distance(d,target)>2)continue;
+   hurt(target.peer,d);
+  }
+  if(keep.length)swings.set(scene,keep);else swings.delete(scene);
+ }
  return {tick(scene,actors,now=Date.now()){
+  land(scene,now);
   if(now-(last.get(scene)||0)<200)return;last.set(scene,now);
   const players=[...(world.instances.get(scene)?.entities.values()||[])].filter(e=>e.peer&&e.peer.ready&&alive(e.peer));
   if(!players.length)return;
@@ -31,14 +48,16 @@ module.exports=({world,collision,effects,send,alive,hurt,random=Math.random})=>{
    if(target){
     if(distance(d,target)>1){step(d,target);continue;}
     if(!collision.canStep(d.entity.scene,d.x,d.y,target.x,target.y)||now<ai.attack)continue;
-    ai.attack=now+1600;
-    for(const ws of world.observers(d.entity))send(ws,214,w=>w.u32(d.id).i32(50000).u8(1).u32(target.id).u16(200));
-    hurt(target.peer,d);continue;
+    ai.attack=now+ATTACK_MS;
+    for(const ws of world.observers(d.entity))send(ws,824,w=>writeSwing(w,d.id,target.id));
+    if(!swings.has(scene))swings.set(scene,[]);
+    swings.get(scene).push({monster:d,target:target.id,at:now+SWING_MS});
+    continue;
    }
    if(!ai.goal||distance(d,ai.goal)===0){
     ai.goal={x:home.x+Math.floor(random()*9)-4,y:home.y+Math.floor(random()*9)-4};
     ai.next=now+800+random()*1800;
    }else if(!step(d,ai.goal)){ai.goal=null;ai.next=now+1200;}
   }
- },forget(place){last.delete(place);},engage(d,ws){if(d.cfgId&&![2456,2457].includes(d.cfgId)){d.ai ||= {next:0,attack:0,goal:null};d.ai.target=ws.role.id;}}};
+ },forget(place){last.delete(place);swings.delete(place);},engage(d,ws){if(d.cfgId&&![2456,2457].includes(d.cfgId)){d.ai ||= {next:0,attack:0,goal:null};d.ai.target=ws.role.id;}}};
 };

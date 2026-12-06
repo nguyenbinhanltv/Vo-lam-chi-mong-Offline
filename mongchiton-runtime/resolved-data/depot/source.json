@@ -1,0 +1,16 @@
+{
+  "about": "Kho đồ (Thủ Khố depot) packets recorded on the original game on 2026-12-06 by the auto page (server/scripts/capture-ws.cjs): the role walked to Lý Thủ Tài (Thủ Khố, Tương Dương 31,62), picked his Thủ Khố function, stored one bag item with Chọn nhanh and fetched it back, saved 1 đồng and took it back, and opened (and cancelled) the expand dialog. Exported with capture-decode.cjs export (ids 1470-1487) plus the bag packets (S243, S242) and role sheets (S113) that answered the moves and the copper changes. Item ids and counts only; no names.",
+  "build": "c4e0fb041d42 (the live client). The 7c1bebf98598 depot store (main.js `sy`, enums in chunk-E7EFUOWM) reads the same layouts.",
+  "observed": [
+    "C1480 Open gets S1470 State: 1 page of at most 20, copper 0, expand cost 5 x item 1013 (Bùa Mở Rương), 1 mount slot of at most 10, mount expand cost 2 x 1013; then S1471 List (flags 1, no items) and S1474 Mounts (none stored, none listed).",
+    "C1481 from bag slot 103, way 3, to 0 gets S243 (bag slot 103 gone) then S1472 with the item in depot slot 1000.",
+    "C1481 from depot slot 1000, way 2, to 0 gets S242 (the item back in bag slot 103) then S1473 (slot 1000 gone).",
+    "C1484 1, 1.0 (save 1 đồng) and C1484 2, 1.0 (take it) each get S113 (the role's sheet) and then S1470 with the new depot copper.",
+    "The client's expand dialogs (not confirmed): 'Mở rộng kho 2 cần 5 Bùa Mở Rương', 30 more slots; the bag's own expand also needs 5."
+  ],
+  "local": [
+    "C1483 Expand takes 5 Bùa Mở Rương from the bag and opens the next page, up to 20.",
+    "Mount storage is not served: S1470 shows the recorded slot counts, but C1485 / C1486 answer with a notice and S1474 lists nothing.",
+    "A move onto the same stackable item merges it; onto another item swaps the two."
+  ]
+}

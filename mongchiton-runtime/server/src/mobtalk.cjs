@@ -24,7 +24,9 @@ const crypto = require('node:crypto');
 const resenc = require('./assets/resenc.cjs');
 
 const ROOT = path.resolve(__dirname, '../..');
-const BUILD_DIR = 'v/7c1bebf98598/';
+// The tables of the build being served (src/build.cjs). The live build's mobs.json differs (it adds "hpK");
+// both builds use the same resenc key and file names.
+const BUILD_DIR = 'v/' + require('./build.cjs').BUILD + '/';
 const MAX_LINES = 255; // MonsterSay carries a u8 1-based index
 const TOLERANCE = 0.01; // largest accepted |poolA share - shareA| before the arrays may grow
 

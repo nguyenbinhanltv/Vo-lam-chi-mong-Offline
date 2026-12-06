@@ -115,13 +115,29 @@ function applyLocalDrops(list,rules=fs.existsSync(localDropsFile)?JSON.parse(fs.
  }
  return list;
 }
+// Loop quests (publisher types 3 "Nhiệm Vụ Ngày" and 6, the 4-step area loops): the client (main.js plugin
+// looptask, enums in chunk-2VQ6R7QO) tracks them from S1960 and hands them in with C1940 instead of C304.
+//   C 1940 Complete i32 npcId, i32 taskId, i16 bag slot (item hand-in), i32 mount id (mount hand-in), u8 quick
+//          (quick = finish at once for 5 "Thưởng Thiện Phạt Ác Lệnh")
+//   C 1941 Easier i32 taskId, C 1942 Richer i32 taskId (each costs an item)
+//   S 1960 Loop  i32 taskId, u8 type, u16 done today, u16 max, u8 flags (1 active, 2 rest only), u8 difficulty,
+//          u8 bonus, i32 chân khí, i32 bonus exp, i32 bonus chân khí, i32 hand-in item, i32 hand-in mount
+// Recorded (resolved-data/loop-task/capture.jsonl, the original, 2026-12-06): S1960 for 2100 and 3002 at 0/20
+// with flags 0 once they became acceptable; after accepting 3002: flags 3, difficulty 4 (9 on the next round),
+// bonus 3, chân khí 40; C1940 (Trưởng Lão, 3002, 0, 0, 0) -> S1960 1/20 with flags 0, then 3 again on the next
+// accept. LOCAL: each loop quest may be done 20 times a day; the difficulty is rolled 1-10 on accept and only
+// shown; Easier / Richer / quick finish answer with a notice.
+const LOOP_MAX=20,LOOP_BONUS=3,LOOP_QI=40;
+const isLoop=d=>d.type===3||d.type===6;
 function midnight(t){const d=new Date(t);d.setHours(0,0,0,0);return d.getTime();}
 module.exports=function({send,save,scenes,reward,onChange,inventory,definitions,now=Date.now,random=Math.random}){
  const defs=validate(definitions||loadCatalog());
  const byId=new Map(defs.map(d=>[d.id,d]));
  const notice=(ws,text)=>send(ws,112,w=>w.u8(1).str(text));
  function near(r,id){return scenes.get(r.scene)?.npcs?.find(n=>n.id===id&&Math.max(Math.abs(n.x-r.x),Math.abs(n.y-r.y))<=NEAR);}
- function done(s,d){const t=s.completed[d.id];return !!t&&!(d.repeat==='daily'&&t<midnight(now()));}
+ const loopsDone=(s,d)=>{const l=s.loops?.[d.id];return l&&l.day===midnight(now())?l.n:0;};
+ function done(s,d){if(isLoop(d))return loopsDone(s,d)>=LOOP_MAX;const t=s.completed[d.id];return !!t&&!(d.repeat==='daily'&&t<midnight(now()));}
+ function loopState(ws,d){const s=init(ws.role),a=s.active[d.id];send(ws,1960,w=>w.i32(d.id).u8(d.type).u16(loopsDone(s,d)).u16(LOOP_MAX).u8(a?3:0).u8(a?a.difficulty||1:0).u8(a?LOOP_BONUS:0).i32(a?LOOP_QI:0).i32(0).i32(0).i32(0).i32(0));}
  function available(r,d){const s=init(r);return !s.active[d.id]&&!done(s,d)&&r.level>=(d.level||0)&&(!d.upLevel||r.level<=d.upLevel)&&(!d.premise||!!s.completed[d.premise]);}
  const held=(r,id)=>(r.inventory?.slots||[]).filter(it=>it.id===id&&it.slot>=100).reduce((n,it)=>n+it.count,0);
  function at(r,p){return p&&r.scene===p.sceneId&&Math.max(Math.abs(r.x-p.x),Math.abs(r.y-p.y))<=(p.radius??1);}
@@ -141,7 +157,7 @@ module.exports=function({send,save,scenes,reward,onChange,inventory,definitions,
  // (an admin edit, a daily reset), since the client only drops a quest on update state 3 or 4.
  function sync(ws){
   const r=ws.role,s=init(r),shown=new Set();
-  for(const d of defs)if(s.active[d.id]||available(r,d)){info(ws,d);update(ws,d,stateOf(r,d));shown.add(d.id);}
+  for(const d of defs)if(s.active[d.id]||available(r,d)){info(ws,d);update(ws,d,stateOf(r,d));if(isLoop(d))loopState(ws,d);shown.add(d.id);}
   for(const id of ws.taskShown||[])if(!shown.has(id)&&byId.has(id))update(ws,byId.get(id),s.completed[id]?3:4);
   ws.taskShown=shown;ws.taskCounts={};marks(ws);
  }
@@ -172,15 +188,17 @@ module.exports=function({send,save,scenes,reward,onChange,inventory,definitions,
   if(!Number.isSafeInteger((r.copper||0)+(d.copper||0)))return 'Vượt giới hạn tiền đồng.';
   if(staged.inventory)r.inventory=staged.inventory;
   reward(r,d.exp||0,d.copper||0);s.completed[d.id]=now();delete s.active[d.id];
+  if(isLoop(d)){const day=midnight(now());s.loops ||= {};s.loops[d.id]={day,n:loopsDone(s,d)+1};if(done(s,d))loopState(ws,d);} // sync() repeats it while the quest stays open
   update(ws,d,3);if(d.rewards.length||d.objectives.some(v=>v.kind===3))inventory.snapshot(ws);onChange(ws);
   return null;
  }
  function handle(ws,id,b){
-  if(![300,302,303,304,305,306,307].includes(id))return false;
-  const length=({300:4,302:8,303:8,304:8,305:4,306:5,307:0})[id];if(b.length!==length)throw Error('task packet length');
+  if(![300,302,303,304,305,306,307,1940,1941,1942].includes(id))return false;
+  const length=({300:4,302:8,303:8,304:8,305:4,306:5,307:0,1940:15,1941:4,1942:4})[id];if(b.length!==length)throw Error('task packet length');
   if(!ws.ready)return true;const r=ws.role,s=init(r);
   if(id===307){sync(ws);return true;}
   if(id===306){notice(ws,'Không mở lệnh bỏ qua nhiệm vụ.');return true;}
+  if(id===1941||id===1942){notice(ws,'Chưa mở đổi độ khó hay phần thưởng nhiệm vụ vòng.');return true;}
   if(id===300){const npc=near(r,b.readInt32BE());if(!npc)return false;
    const rows=menu(ws,npc);
    // Let the existing merchant handler keep its shop menu.
@@ -189,20 +207,20 @@ module.exports=function({send,save,scenes,reward,onChange,inventory,definitions,
    send(ws,320,w=>{w.i32(npc.id).i32(npc.icon||0).i32(0).u8(0).u8(rows.length);for(const [d,st] of rows)w.i32(d.id).u8(st);w.u8(0).u8(1).u8(0);});return true;
   }
   const npc=id===305?0:b.readInt32BE(),tid=b.readInt32BE(id===305?0:4),d=byId.get(tid);
-  const act=({302:ACT.accept,303:ACT.talk,304:ACT.complete,305:ACT.abandon})[id];
+  const act=({302:ACT.accept,303:ACT.talk,304:ACT.complete,305:ACT.abandon,1940:ACT.complete})[id];
   const fail=text=>{notice(ws,text);result(ws,act,tid,false,npc);return true;};
   if(!d)return fail('Không tìm thấy nhiệm vụ này.');
   if(id===302){
    if(npc!==d.acceptNpc.id||!near(r,npc)||!available(r,d))return fail('Chưa đủ điều kiện nhận nhiệm vụ.');
    if(Object.keys(s.active).length>=MAX_ACTIVE)return fail(`Chỉ có thể nhận ${MAX_ACTIVE} nhiệm vụ cùng lúc.`);
-   s.active[tid]={counts:d.objectives.map(()=>0)};ws.taskShown?.add(tid);update(ws,d,stateOf(r,d));
+   s.active[tid]={counts:d.objectives.map(()=>0)};if(isLoop(d))s.active[tid].difficulty=1+Math.floor(random()*10);ws.taskShown?.add(tid);update(ws,d,stateOf(r,d));
   }else if(id===305){
    if(!s.active[tid]||!d.canAbandon)return fail('Không thể bỏ nhiệm vụ này.');
    delete s.active[tid];update(ws,d,4);
   }else if(id===303){
    if(!s.active[tid]||!near(r,npc)||!talkPending(r,d,npc))return fail('Hãy đến đúng NPC của nhiệm vụ.');
    d.objectives.forEach((v,i)=>{if(v.kind===2&&v.id===npc)s.active[tid].counts[i]=v.need;});update(ws,d,stateOf(r,d));
-  }else{const error=complete(ws,d,npc);if(error)return fail(error);}
+  }else{if(id===1940&&b[14]===1)return fail('Cần 5 Thưởng Thiện Phạt Ác Lệnh để hoàn thành ngay.');if(id===1940&&!isLoop(d))return fail('Không phải nhiệm vụ vòng.');const error=complete(ws,d,npc);if(error)return fail(error);}
   save();result(ws,act,tid,true,npc);sync(ws);return true;
  }
  // Progress from the rest of the game: kind 1 kills (gameplay.cjs passes the monster cfgId), and any
@@ -222,6 +240,10 @@ module.exports=function({send,save,scenes,reward,onChange,inventory,definitions,
  }
  // Per-tick: objectives counted from owned state (bag, stable, position) change without a packet.
  function refresh(ws){const s=init(ws.role);ws.taskCounts ||= {};let changed=false;for(const id of Object.keys(s.active)){const d=byId.get(Number(id));if(!d)continue;const signature=JSON.stringify([counts(ws.role,d),ready(ws.role,d)]);if(ws.taskCounts[id]!==signature){ws.taskCounts[id]=signature;update(ws,d,stateOf(ws.role,d));changed=true;}}if(changed){save();marks(ws);}}
- return {init,handle,sync,event,refresh,login(ws){send(ws,325,w=>w.u8(ws.role.party||0));sync(ws);},definitions:defs};
+ // Trợ Chiến Nhiệm vụ (tro-chien.cjs): where a quest stands for the role, and where its NPCs are.
+ function progress(ws,tid){const d=byId.get(tid);if(!d)return null;const r=ws.role,s=init(r);
+  return {id:tid,name:d.name,loop:isLoop(d),active:!!s.active[tid],ready:!!s.active[tid]&&ready(r,d),available:available(r,d),
+   done:isLoop(d)?loopsDone(s,d):(done(s,d)?1:0),max:isLoop(d)?LOOP_MAX:1,acceptNpc:d.acceptNpc,endNpc:d.endNpc};}
+ return {init,handle,sync,event,refresh,progress,login(ws){send(ws,325,w=>w.u8(ws.role.party||0));sync(ws);},definitions:defs};
 };
 module.exports.init=init;module.exports.writeInfo=writeInfo;module.exports.validate=validate;module.exports.KINDS=KINDS;module.exports.loadCatalog=loadCatalog;

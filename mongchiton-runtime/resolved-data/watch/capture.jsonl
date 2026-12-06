@@ -1,0 +1,17 @@
+{"meta":{"source":"Captured from the original game with server/scripts/capture-ws.cjs, cleaned by capture-decode.cjs export.","build":"c4e0fb041d42","started":"2026-12-05T19:34:35.535Z","ids":"1720-1733","redactedLiterals":2}}
+{"t":15048274,"dir":"C","id":1720,"name":"x.List","hex":"01"}
+{"t":15048274,"dir":"C","id":1720,"name":"x.List","hex":"02"}
+{"t":15048274,"dir":"C","id":1720,"name":"x.List","hex":"03"}
+{"t":15048274,"dir":"C","id":1720,"name":"x.List","hex":"04"}
+{"t":15048275,"dir":"S","id":1730,"name":"l.List","hex":"0100000000001f8c021c"}
+{"t":15048275,"dir":"S","id":1730,"name":"l.List","hex":"02000000000219cc04ec"}
+{"t":15048275,"dir":"S","id":1730,"name":"l.List","hex":"0300000200000000ffff"}
+{"t":15048275,"dir":"S","id":1730,"name":"l.List","hex":"040000000000ba3c04b0"}
+{"t":15063254,"dir":"C","id":1720,"name":"x.List","hex":"01"}
+{"t":15063254,"dir":"C","id":1720,"name":"x.List","hex":"02"}
+{"t":15063254,"dir":"C","id":1720,"name":"x.List","hex":"03"}
+{"t":15063254,"dir":"C","id":1720,"name":"x.List","hex":"04"}
+{"t":15063264,"dir":"S","id":1730,"name":"l.List","hex":"0100000000001f7d021c"}
+{"t":15063264,"dir":"S","id":1730,"name":"l.List","hex":"02000000000219bd04ec"}
+{"t":15063264,"dir":"S","id":1730,"name":"l.List","hex":"0300000200000000ffff"}
+{"t":15063264,"dir":"S","id":1730,"name":"l.List","hex":"040000000000ba2d04b0"}

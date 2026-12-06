@@ -1,0 +1,6 @@
+{
+  "feature": "Thẻ Sắc Danh, coloured chat name (S2770, C2771), docs/FEATURE-BACKLOG.md E9u",
+  "capture": "capture.jsonl: S2770 at login and on the next scene load from the live build c4e0fb041d42 on the auto page, 2026-12-06 (no card held, nothing active: open 0, colour 0, 0 s left, icon 5591, 0 cards). The same 14 bytes came on every later scene load and in the 2026-12-05 recording.",
+  "notRecorded": "The panel and C2771: they need a card (a mall item).",
+  "cleaning": "Trimmed to ids 2770-2771; the packet carries no names."
+}

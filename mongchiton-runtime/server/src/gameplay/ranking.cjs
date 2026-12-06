@@ -47,6 +47,8 @@ module.exports = ({send,roles,clients,writeItem,power=()=>0}) => {
       if(!r){notice('Không tìm thấy nhân vật.');return true;}
       send(ws,513,w=>w.i32(r.id).u8([...clients].some(p=>p.role?.id===r.id)?1:0).i32(0).i32(0));
       const items=(r.inventory?.slots||[]).filter(it=>it.slot<100);
+      // Live build c4e0fb041d42 reads, after the sets, the couple record (str,str,f64 if bytes are left)
+      // and then `vong` (i32 if 4 bytes are left, else 0); sending neither gives the same view on both builds.
       send(ws,1780,w=>{w.i32(r.id).i32(r.body||158).u8(0).u8(items.length);for(const it of items)writeItem(w,it);w.u8(0);});
     }
     if(id===505)send(ws,515,w=>w.u32(1).u8(0).u16(0).u8(0));

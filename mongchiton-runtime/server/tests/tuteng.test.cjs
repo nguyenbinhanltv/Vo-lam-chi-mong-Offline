@@ -4,7 +4,8 @@ const create = require("../src/gameplay/tuteng.cjs");
 const { Writer } = require("../src/network/codec.cjs");
 const defs = require("../src/gameplay/inventory.cjs").itemDefinitions;
 
-const gear = defs.find((d) => d.kind === 2 && d.position > 0 && d.position < 21);
+// Level 60 or above: the original refuses Khắc chiến văn below that (resolved-data/forge-info/).
+const gear = defs.find((d) => d.kind === 2 && d.position > 0 && d.position < 21 && d.limitGrade >= 60);
 const infoBody = (slot) => new Writer().i16(slot).bytes();
 const useBody = (slot, kind) => new Writer().i16(slot).u8(kind).bytes();
 
@@ -221,7 +222,7 @@ test("S720 reports the captured material and the sampled cost for the next step"
   assert.equal(b[0], OP_ENGRAVE);
   assert.equal(b.readInt16BE(1), 100);
   assert.equal(b.readInt32BE(3), gear.id);
-  assert.equal(b.readInt32BE(7), RATE[2]);
+  assert.equal(b.readInt32BE(7), RATE[2] / 100); // whole percent on the wire
   assert.equal(b.readInt32BE(11), COPPER[2]);
   assert.equal(b.readInt32BE(15), MAT_TOTEM);
   assert.equal(b.readInt32BE(19), MATERIAL[2]);

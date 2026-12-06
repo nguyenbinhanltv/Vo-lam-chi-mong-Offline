@@ -1,0 +1,18 @@
+{
+  "about": "Forge panel Info packets recorded on the original game on 2026-12-06 by the auto page (server/scripts/capture-ws.cjs): the role talked to Phạm Xảo Tượng (Cường Hóa, Tương Dương 39,105), opened both of his panels (function 6 'Thăng cấp cường hóa và tái tạo thuộc tính', function 23 'Tinh luyện thuộc tính và khắc chiến văn') and put the same unenhanced Lục Thiết Khuyên (item 101131, bag slot 100, no extra lines) on each of the seven tabs. No start button was pressed. Exported with capture-decode.cjs export (ids 700-723) plus the S112 notice that answered the Khắc chiến văn tab. Item ids only; no names.",
+  "build": "c4e0fb041d42 (the live client). The 7c1bebf98598 forge store (main.js `pk`, enums in chunk-XO7GRDPU) sends and reads the same layouts.",
+  "observed": [
+    "C700 is u8 op, i16 slot, i32 item id; S720 is u8 op, i16 slot, i32 item, i32 rate (whole percent; the client caps rate plus luck at 100), i32 copper, i32 material, i32 material count, i32 reward, i32 extra.",
+    "op 1 Cường hóa: 50%, 800 đồng, 1 x 1001 (Đá Kim Cương).",
+    "op 2 Tẩy luyện cường hóa (reset the enhancement): 0, 0, material 1002 (Đá Tẩy Luyện), 0 for an item with no levels.",
+    "op 3 Tái tạo thuộc tính: 30%, 2500 đồng, 1 x 1003 (Đá Tinh Luyện).",
+    "op 15 Thiên sinh: 10%, 500 đồng, 6 x 1021 (Đá Dưỡng Thiên), extra 8 (the panel's 'tỷ lệ tăng thuộc tính thiên sinh: 8%').",
+    "op 12 Số dòng thuộc tính and op 13 Trị số thuộc tính: 80%, 2500 đồng, 1 x 9109 (Đá Huyền Tinh).",
+    "op 14 Khắc chiến văn: no S720; S112 type 1 'Đạo cụ cấp 60 trở lên mới có thể Khắc chiến văn.' with a trailing u8 2."
+  ],
+  "local": [
+    "Only these level-0 values are recorded. The higher levels keep the earlier local curves, scaled to the recorded level 0.",
+    "Restar, rows and values are view-only here: their Info is served, their starts (C702, C705, C706) answer 'Chức năng này chưa mở.'; a levelled item's restar Info (100%, 2500 đồng, 1 x 1002) is local.",
+    "A failed Tái tạo spends the materials and keeps the old lines."
+  ]
+}

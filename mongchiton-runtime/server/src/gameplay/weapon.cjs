@@ -167,6 +167,8 @@ function bonuses(r) {
   return out;
 }
 
+const { isLive } = require("../build.cjs");
+
 module.exports = function createWeapon({
   send,
   save,
@@ -176,11 +178,16 @@ module.exports = function createWeapon({
   roleById,
   random = Math.random,
   now = Date.now,
+  build,
 }) {
+  const live = isLive(build);
   const notice = (ws, text) => send(ws, 112, (w) => w.u8(1).str(text));
 
+  // S795 features: u8 anqi, u8 bow, u8 xiao. Build c4e0fb041d42 (live) reads a fourth u8, nguhanh (reader `Un`
+  // in chunk-M24PM2CQ, no length check: a 3-byte body is dropped whole and the weapon tabs vanish). Ngũ Hành
+  // (C3120 / S3121) has no backend here yet, so it is sent closed.
   function features(ws) {
-    send(ws, 795, (w) => w.u8(1).u8(1).u8(1));
+    send(ws, 795, (w) => { w.u8(1).u8(1).u8(1); if (live) w.u8(0); });
   }
   function bag(ws) {
     send(ws, 794, (w) => {

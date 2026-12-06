@@ -1,0 +1,14 @@
+{
+  "about": "Equipment repair (Sửa đồ) packets recorded on the original game on 2026-12-06 by the auto page (server/scripts/capture-ws.cjs): the role walked to Khúc Liên Thành (Thợ Rèn, Chung Nam Sơn 2 45,96), opened his shop with Giao dịch and pressed the shop's Sửa button, which opens the repair panel and asks for the prices. Exported with capture-decode.cjs export (ids 714-726) plus the S112 notice that answered. No names.",
+  "build": "c4e0fb041d42 (the live client). The 7c1bebf98598 forge store (main.js, enums in chunk-XO7GRDPU, panel `uk`) sends and reads the same layouts.",
+  "observed": [
+    "C714 RepairInfo carries the shop's npc id (1010, Khúc Liên Thành).",
+    "The original sent no S725; it answered with S112 type 1 'Chưa tìm thấy NPC chỉ định' and a trailing u8 2. The panel kept both prices at 0.",
+    "Neither repair button was pressed (a repair costs copper)."
+  ],
+  "local": [
+    "A Thợ Rèn within 8 tiles serves repair: S725 prices from the missing durability of the worn pieces, 2 đồng a point for normal and 5 for special.",
+    "C715 restores the worn pieces (S242 records), takes the copper (S113) and answers S726 1; normal repair lowers each repaired piece's maximum durability by 1, never below half of the definition's.",
+    "Mount gear does not wear locally and is not repaired. Any other npc id gets the recorded notice."
+  ]
+}

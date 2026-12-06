@@ -7,6 +7,19 @@ const C = {register:900,reply:901,capture:902,charm:903,exit:904,rank:905,myRank
 const S = {confirm:920,status:921,captureBar:922,captureResult:923,infoFlag:924,resultFlag:925,flags:926,
            infoPk:927,resultPk:928,team:929,charm:930,charmGone:931,rank:932,myRank:933,bag:934,prestige:936,countdown:937};
 const SIZES = {900:1,901:2,902:4,903:4,904:0,905:1,906:0,908:0,909:0,910:5};
+// Build c4e0fb041d42 adds the matchmaking choices (chunk-O7EJMGYU: enums gt.Pick 911 / ut.Pick 938, reader `Ot`,
+// ConquerWindow setPick / togglePick / pickFlags, two ticks under the 3vs3 tab):
+//   C 900 Register u8 kind, u8 pick flags (2 bytes instead of 1)
+//   C 911 Pick     u8 0 (asked when the window opens) | u8 1, u8 flags (a tick changed)
+//   S 938 Pick     u8 role (2 = "Chỉ đội trưởng đổi được."), u8 flags, u8 locked ("Đang chờ ghép trận"), u16 wait s
+// flags: 1 "Bắt cặp theo lực chiến" (only teams from 90% of ours), 2 "Bắt cặp theo cấp" (the same 10-level band,
+// 1-79 one band). The note under the ticks says how long until a bot team comes ("quá N giây ... gặp đội máy").
+// LOCAL: players queue one by one here, so everyone is their own leader (role 1); the flags are kept per role
+// and shown back, the queue locks them, and wait is solo-rules botWaitMs when bots are on. The humans in a queue
+// are still matched first come; bots already come from within 10 levels.
+const LIVE_SIZES = {...SIZES,900:2};
+const C_PICK = 911, S_PICK = 938, PICK_POWER = 1, PICK_LEVEL = 2, SOLO_LEADER = 1;
+const { isLive } = require('../build.cjs');
 const KIND = 1;                                   // the activity id the client puts in C900/C901 (`wq`)
 const YELLOW = 1, BLUE = 2;                       // client M / j
 const LOSE = 0, WIN = 1, DRAW = 2;                // client Ht / jt / Ft, the `mine` field of S928
@@ -56,8 +69,9 @@ const openAt = t => {const d = new Date(t),m = d.getHours()*60+d.getMinutes();re
 module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=()=>{},self=()=>{},sheet=()=>{},
                    transfer=()=>false,now=()=>Date.now(),options={},bots=null,place=()=>null,world=null,
                    collision=null,stats=()=>({}),hurt=()=>false,revive=()=>{},appearance=null,
-                   isStandIn=()=>false}) => {
+                   isStandIn=()=>false,build}) => {
   const cfg = {...balance,...options};
+  const live = isLive(build), sizes = live ? LIVE_SIZES : SIZES;
   const notice = (ws,text,kind=1) => send(ws,112,w=>w.u8(kind).str(text));
   let queue = [], offer = null, match = null, stepped = 0, matched = 0;
 
@@ -175,6 +189,7 @@ module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=(
     queue = queue.filter(p=>p!==ws);
     ws.arenaWait = undefined;
     if (tell && online(ws)) status(ws,false);
+    if (live && online(ws)) pick(ws);                     // the ticks unlock
   }
   // Standing conditions: level, the forced-exit lockout and the open hours.
   function gate(ws) {
@@ -482,11 +497,23 @@ module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=(
   }
 
   // --- inbound ----------------------------------------------------------------------
+  const pickFlags = r => (st(r).pick || 0) & (PICK_POWER | PICK_LEVEL);
+  function pick(ws) {
+    const wait = bots?.bots ? Math.ceil(bots.botWaitMs/1000) : 0;
+    send(ws,S_PICK,w=>w.u8(SOLO_LEADER).u8(pickFlags(ws.role)).u8(queued(ws)?1:0).u16(wait));
+  }
   function handle(ws,id,b) {
     if (id === C.top10) return true;                       // declared by the client, never sent by this build
-    if (SIZES[id] === undefined) return false;
+    if (id === C_PICK && live) {
+      if (!ws.ready || !ws.role) return true;
+      if (b.length === 2 && b[0] === 1) { if (!queued(ws)) {st(ws.role).pick = b[1] & (PICK_POWER | PICK_LEVEL);save();} }
+      else if (b.length !== 1 || b[0] !== 0) throw Error('arena pick length');
+      pick(ws);
+      return true;
+    }
+    if (sizes[id] === undefined) return false;
     if (!ws.ready || !ws.role) return true;
-    if (b.length !== SIZES[id]) throw Error('arena packet length');
+    if (b.length !== sizes[id]) throw Error('arena packet length');
     const q = reader(b);
     if (id === C.rank) {rank(ws,q.u8());return true;}
     if (id === C.myRank) {myRank(ws);return true;}
@@ -495,12 +522,14 @@ module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=(
     if (id === C.bagMove) {const from = q.i16(),where = q.u8(),to = q.i16();move(ws,from,where,to);return true;}
     if (id === C.register) {
       if (q.u8() !== KIND) return true;
+      if (live) {const flags = q.u8() & (PICK_POWER | PICK_LEVEL);if (!queued(ws) && flags !== pickFlags(ws.role)) {st(ws.role).pick = flags;save();}}
       if (queued(ws)) {dequeue(ws);notice(ws,'Đã huỷ báo danh Liên Đấu.',0);return true;}
       const bad = why(ws);
       if (bad) {notice(ws,bad);return true;}
       queue.push(ws);ws.arenaQueuedAt = now();
       ws.arenaWait = Math.max(0,Math.ceil((matched+cfg.matchEvery-now())/1000));
       status(ws,true,ws.arenaWait);
+      if (live) pick(ws);
       notice(ws,'Đã báo danh Liên Đấu 3vs3, đang tìm đối thủ…',0);
       return true;
     }
@@ -552,5 +581,6 @@ module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=(
   };
 };
 module.exports.SIZES = SIZES;
+module.exports.LIVE_SIZES = LIVE_SIZES;
 module.exports.HOURS = HOURS;
 module.exports.balance = balance;

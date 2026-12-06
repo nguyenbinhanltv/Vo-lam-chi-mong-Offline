@@ -38,7 +38,7 @@ const excluded = new Set(rules.excludeCfgIds);
 
 module.exports = function drops({ send, world, save, collision, notice, changed = () => {},
   members = ws => [ws.role.id], random = Math.random, now = Date.now,
-  itemDefs = require('./inventory.cjs').itemDefinitions, grant, questDrops = [] }) {
+  itemDefs = require('./inventory.cjs').itemDefinitions, grant, questDrops = [], picked = () => {} }) {
   const defs = new Map(itemDefs.map(d => [d.id, d]));
   // Publisher quest drops (resolved-data/publisher/quest-drops.json, wired in gameplay.cjs): a monster
   // cfgId on a scene drops a specific quest item. It reuses this pipeline — the item spawns as a normal
@@ -124,6 +124,7 @@ module.exports = function drops({ send, world, save, collision, notice, changed 
     const id = nextId; nextId = nextId >= LAST_ID ? FIRST_ID : nextId + 1;
     const t = now(), def = defs.get(drop.itemId);
     const item = { id, scene, place, x: at.x, y: at.y, itemId: drop.itemId, count: drop.count, quality: drop.quality, rare: drop.rare,
+      source: drop.source || '', name: def?.name || '',
       category: category(drop.itemId, drop.category), owners: new Set(owners), protectUntil: t + rules.protectMs,
       expires: t + rules.despawnMs, fresh: true,
       label: drop.itemId === MONEY ? drop.count + ' đồng' : (def?.name || String(drop.itemId)) + (drop.count > 1 ? ' x' + drop.count : '') };
@@ -161,7 +162,7 @@ module.exports = function drops({ send, world, save, collision, notice, changed 
       list.push({ itemId, count: 1, quality: defs.get(itemId)?.quality || 1, rare: false, category: 'task' });
     if (!list.length) return [];
     const owners = members(ws), spots = places(scene, d.x, d.y, list.length, place);
-    return list.slice(0, spots.length).map((drop, i) => spawn(scene, spots[i], drop, owners, place));
+    return list.slice(0, spots.length).map((drop, i) => spawn(scene, spots[i], { ...drop, source: d.name || '' }, owners, place));
   }
 
   function protectedFor(ws, item, t = now()) {
@@ -188,6 +189,7 @@ module.exports = function drops({ send, world, save, collision, notice, changed 
     send(ws, 244, w => w.i32(item.itemId).i32(item.count).u8(1));
     if (item.itemId === MONEY) notice(ws, `Nhặt được ${item.count} đồng.`);
     else if (item.rare) send(ws, 253, () => {});
+    picked(ws, item); // Trợ Chiến: the Bảo Vật panel and the Chiến Báo loot list
     changed(ws);
     save();
     return null;

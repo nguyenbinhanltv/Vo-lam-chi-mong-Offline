@@ -35,6 +35,7 @@ const MAT_SOUL = 1006; // x.SoulCharm  "Hồn Phù"
 // the warpaint's current whole percent (0 = the equipment carries none yet), so every step
 // up costs more and succeeds less often — the "cảm giác nâng cấp" the owner asked for.
 // Rates are per ten-thousand, the unit the captured weapon.json upgrade rows use.
+const ENGRAVE_MIN_LEVEL = 60;
 const ENGRAVE_RATE = [9000, 7000, 5000, 3500, 2000, 1200];
 const ENGRAVE_COPPER = [50000, 150000, 400000, 1000000, 2500000, 5000000];
 const ENGRAVE_MATERIAL = [1, 2, 3, 5, 8, 12]; // Đồ Chiến Văn (9108) per attempt
@@ -203,13 +204,20 @@ module.exports = function createTuteng({
     const r = ws.role,
       it = slotOf(r, slot),
       ok = !!it && wearable(it);
+    // Recorded (resolved-data/forge-info/): an item below level 60 gets only this notice (type 1, trailing
+    // u8 2), no S720; the panel's own help line says the same.
+    const d = ok && defs.find((x) => x.id === it.id);
+    if (d && (d.limitGrade || 0) < ENGRAVE_MIN_LEVEL) {
+      send(ws, 112, (w) => w.u8(1).str("Đạo cụ cấp 60 trở lên mới có thể Khắc chiến văn.").u8(2));
+      return;
+    }
     const c = engraveCost(attribute(it).value);
     send(ws, S_EQUIP_INFO, (w) =>
       w
         .u8(OP_ENGRAVE)
         .i16(slot)
         .i32(ok ? it.id : 0)
-        .i32(c.rate)
+        .i32(Math.round(c.rate / 100)) // the client prints a whole percent
         .i32(c.copper)
         .i32(MAT_TOTEM)
         .i32(c.count)

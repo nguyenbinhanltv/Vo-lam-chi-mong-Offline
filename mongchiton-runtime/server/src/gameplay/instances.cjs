@@ -323,6 +323,24 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     start(ask.def, members, ask.team);
   }
 
+  // Trợ Chiến Phó bản (tro-chien.cjs): enter a dungeon by its first floor's map without walking to the
+  // Truyền Tống (LOCAL: alone, no team ask). Returns null or the reason it cannot.
+  function autoEnter(ws, mapId) {
+    const def = byMap.get(mapId);
+    if (!def) return 'phó bản này chưa mở.';
+    const issue = problem(ws, def);
+    if (issue) return issue;
+    start(def, [ws], null);
+    return null;
+  }
+  // Where the role stands in its copy: null outside one; advance() takes the gate once the floor is clear.
+  function progress(ws) {
+    const run = runs.get(ws.place?.run);
+    if (!run || !ws.ready) return run ? { name: run.def.name, wait: true } : null;
+    const f = floor(run, ws.place.floor);
+    return { name: run.def.name, done: run.done, cleared: !!f.cleared, last: f.index === run.def.floors.length - 1,
+      floor: f.index + 1, floors: run.def.floors.length, advance: () => advance(ws, run) };
+  }
   function advance(ws, run) {
     const f = floor(run, ws.place.floor);
     if (!f.cleared) { notice(ws, 'Cổng chưa mở. Hãy tiêu diệt hết quái trên tầng này.'); return; }
@@ -429,5 +447,7 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     if (id === OP.travel && floorScenes.has(b.readInt32BE(0))) { notice(ws, 'Hãy vào phó bản qua Truyền Tống ở Tương Dương.'); return true; }
     return false;
   }
-  return { handle, tick, sweep, login, killed, spawns, runs, asks, floorScenes, catalog: data };
+  // Leave the copy where the role stands (the caller moves it next), e.g. to join a guild escort (van-tieu.cjs).
+  const exit = ws => { if (ws.place) leave(ws, false, 'Đã rời phó bản.'); };
+  return { handle, tick, sweep, login, killed, spawns, runs, asks, floorScenes, catalog: data, autoEnter, progress, exit };
 };

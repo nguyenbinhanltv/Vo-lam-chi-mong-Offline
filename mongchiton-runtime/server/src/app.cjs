@@ -11,7 +11,12 @@ const ROOT = path.resolve(__dirname, "../.."),
 const OFFLINE = process.env.OFFLINE === "1";
 // Every MISS and every on-demand CDN fetch is remembered (batched writes, docs/ASSET-AUDIT.md).
 const cdnMisses = require("./assets/miss-log.cjs").fromEnv();
+// CLIENT_BUILD (src/build.cjs): the mirror build's boot pages are client/h5.mongchiton.vn; another build's
+// are saved in client/h5.mongchiton.vn.builds/<build>/ and served first (docs/BUILD-c4e0fb041d42.md).
+const clientBuild = require("./build.cjs");
+const WEB_BUILD = clientBuild.BUILD === clientBuild.MIRROR ? null : path.join(ROOT, "client/h5.mongchiton.vn.builds", clientBuild.BUILD);
 const config = require("./config/index.cjs");
+const maintenance = require("./maintenance.cjs").createMaintenance();
 const { Budget } = require("./network/budget.cjs");
 const { Sessions } = require("./session/sessions.cjs");
 const { metrics, health } = require("./monitoring/metrics.cjs");
@@ -35,7 +40,7 @@ const clientPatches = require("./client-patches.cjs").createPatcher();
 const mobtalk = require("./mobtalk.cjs").createMobtalk();
 // Theme for the portal and register page (server/public/portal-theme/, PORTAL_THEME=0 disables).
 const portalTheme = require("./portal-theme.cjs").createPortalTheme();
-const PORTAL_INDEX = path.join(WEB, "index.html");
+const PORTAL_INDEX = new Set([path.join(WEB, "index.html"), ...(WEB_BUILD ? [path.join(WEB_BUILD, "index.html")] : [])]);
 // Public origin of this request (behind nginx: Host + X-Forwarded-Proto). The client only
 // accepts absolute URLs for the portal and game page links.
 function publicOrigin(req) {
@@ -143,12 +148,14 @@ const server = http.createServer(async (req, res) => {
         assets: "/cdn",
         portal: (publicOrigin(req) || "") + "/",
         game: "/choi/",
-        version: "7c1bebf98598",
+        version: clientBuild.BUILD,
         ws: "/ws",
         frameOrigins: [],
       });
     // Client performance beacons (main.js `gz`): accepted and dropped.
     if (p === "/debug/client-perf") { res.writeHead(204); return res.end(); }
+    // Client error reports (build c4e0fb041d42 posts its console errors here): accepted and dropped too.
+    if (p === "/debug/client-error") { req.resume(); res.writeHead(204); return res.end(); }
     if (p === "/dang-ky" || p === "/dang-ky/" || p === "/register" || p === "/register/") {
       if (!p.endsWith("/")) { res.writeHead(301, { Location: p + "/" }); return res.end(); }
       res.writeHead(200, {
@@ -166,6 +173,17 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": asset.type, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
       return res.end(asset.data);
     }
+    // The page the "Sự kiện" button opens (S1196, gameplay/event-page.cjs); ?e= is the banner the player clicked.
+    if (p === gameplay.eventPage.PATH && req.method === "GET") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache",
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" });
+      return res.end(gameplay.eventPage.render(String(u.searchParams.get("e") || "")));
+    }
+    // Build c4e0fb041d42 asks GET /api/info (chunk-5N5RS2CZ) for the server clock (`now`, used to sync timers)
+    // and GM flags (gm, gmAll, gmTools, xserver). A `dataVersion` that differs from the client's makes it
+    // reload the page, so none is sent. The mirror build never asks.
+    if (p === "/api/info" && req.method === "GET")
+      return json({ now: Date.now(), gm: false, gmAll: false, gmTools: false, xserver: "" });
     if (p.startsWith("/api/") || p.startsWith("/lapi/")) {
       let raw = "";
       for await (const c of req) {
@@ -186,6 +204,7 @@ const server = http.createServer(async (req, res) => {
       let a = await sessions.get(b.token || bearer);
 
       if (p.endsWith("/login")) {
+        if (!maintenance.allowed(clientIp(req))) return json({ ok: false, error: maintenance.message }, 503);
         // Players arrive with a portal ticket. Name-only login exists for tests and offline dev (OPEN_LOGIN=1).
         a = typeof b.ticket === "string" ? await tickets.take(b.ticket) : config.openLogin ? b.account : undefined;
         if (!a && b.ticket === undefined && !config.openLogin) return json({ ok: false, error: "Vui lòng đăng nhập bằng tài khoản và mật khẩu." }, 401);
@@ -250,6 +269,10 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
     if (p.endsWith("/")) file = path.join(file, "index.html");
+    if (WEB_BUILD && rel === null) {
+      const own = path.join(WEB_BUILD, path.relative(WEB, file));
+      if (own.startsWith(WEB_BUILD + path.sep) && fs.existsSync(own) && fs.statSync(own).isFile()) file = own;
+    }
     else if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
       res.writeHead(301, { Location: p + "/" + (u.search || "") });
       return res.end();
@@ -257,8 +280,10 @@ const server = http.createServer(async (req, res) => {
     if (!fs.existsSync(file) && p.startsWith("/data/"))
       file = path.join(CDN, p);
     if (!fs.existsSync(file) && rel?.startsWith("rese/")) {
-      const versioned = path.join(CDN, "v/7c1bebf98598", rel);
-      if (fs.existsSync(versioned)) file = versioned;
+      for (const b of new Set([clientBuild.BUILD, clientBuild.MIRROR])) {
+        const versioned = path.join(CDN, "v", b, rel);
+        if (fs.existsSync(versioned)) { file = versioned; break; }
+      }
     }
     if (!fs.existsSync(file) && rel !== null && !OFFLINE) {
       let upstream = await fetch("https://cdn-mct.tepaylink.vn/h5/" + rel, {
@@ -294,7 +319,7 @@ const server = http.createServer(async (req, res) => {
     let etag = generated ? generated.etag : null;
     if ([".html", ".js", ".css", ".json"].includes(ext)) {
       let text = data.toString();
-      if (file === PORTAL_INDEX) text = portalTheme.injectPortal(text);
+      if (PORTAL_INDEX.has(file)) text = portalTheme.injectPortal(text);
       text = text
         .replaceAll("https://cdn-mct.tepaylink.vn/h5", "/cdn")
         .replaceAll("https://h5.mongchiton.vn", "")
@@ -349,7 +374,7 @@ const speedGuard = require("./movement/move-speed-guard.cjs").createSpeedGuard({
 const walkGuard = require("./movement/walk-guard.cjs").createWalkGuard({ collision, send, speedGuard });
 // Dead-actor packet policy: while a player is dead, gameplay mutations are rejected. docs/PROTOCOL-DEAD-ACTOR.md.
 const deadPolicy = require("./gameplay/dead-policy.cjs")({ send });
-const gameplay = require("./gameplay/gameplay.cjs")({ send, clients, save, world, collision, scenes, roles:()=>db.roles, trainingDummy: process.env.TRAINING_DUMMY === "1", transfer: transferScene, landing: landingPoint, createRole });
+const gameplay = require("./gameplay/gameplay.cjs")({ send, clients, save, world, collision, scenes, roles:()=>db.roles, trainingDummy: process.env.TRAINING_DUMMY === "1", transfer: transferScene, landing: landingPoint, createRole, maintenance });
 // Walkable tile nearest the scene's first NPC (or its centre): where transfers and town revives land.
 function landingPoint(sceneId) {
   const dest=scenes.get(sceneId),map=collision.maps.get(sceneId);
@@ -373,10 +398,11 @@ const titles = require("./gameplay/titles.cjs")({send,roles:()=>db.roles,clients
 const titleTimer=setInterval(()=>titles.sync(),2000);titleTimer.unref();
 const ranking = require("./gameplay/ranking.cjs")({send, roles:()=>db.roles, clients, writeItem:gameplay.inventory.writeItem, power:r=>gameplay.power(r)});
 const appearance=require("./gameplay/appearance.cjs");
+const arrival=require("./gameplay/arrival.cjs");
 let accounts;
 const admin = require("./admin/http.cjs")({
   token: config.adminToken, allowRemote: config.adminRemote, local: config.adminLocal,
-  roles: () => db.roles, save, flush: () => checkpoint.flush(), scenes,
+  roles: () => db.roles, save, flush: () => checkpoint.flush(), scenes, bugReports: () => gameplay.bugReport.list(),
   init: r => gameplay.init(r), grant: (r, id, count) => gameplay.inventory.grant(r, id, count),
   online: r => { const ws = owners.get(r.id); return ws?.readyState === 1 ? ws : null; },
   // Same packets the game sends after a purchase or an equipment change.
@@ -394,7 +420,7 @@ const admin = require("./admin/http.cjs")({
     gameplay.tasks.sync(ws);
     gameplay.guild.login(ws);
     gameplay.jump.state(ws);                             // Ấn Lăng Ba and the jump pool
-    for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie,
+    for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie, gameplay.lianti, gameplay.equipSets, gameplay.guideSettings, gameplay.flashShop, gameplay.siegeHead, gameplay.chienHon, gameplay.thichKhach, gameplay.formation, gameplay.discord, gameplay.napTichLuy, gameplay.tenMau, gameplay.bagLock, gameplay.playerHead, gameplay.tieuPhi,
       gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
       gameplay.arena, gameplay.huashan, gameplay.flying, gameplay.amulet, gameplay.feast, gameplay.luckycard,
       gameplay.doiPhai, gameplay.honHoan, gameplay.lucLong, gameplay.thienPhu, gameplay.yuanpan, gameplay.vanBao,
@@ -439,8 +465,11 @@ const pingTimer = setInterval(() => {
 }, 5000);
 pingTimer.unref();
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 65536 });
-wss.on("connection", (ws) => {
+wss.on("connection", (ws, req) => {
   if (draining || clients.size >= config.maxConnections) { ws.close(1013, "Unavailable"); return; }
+  ws.ip = clientIp(req);
+  ws.origin = publicOrigin(req);                    // absolute links the client opens (S1196 event page)
+  if (!maintenance.allowed(ws.ip)) { ws.close(1013, "Maintenance"); return; }
   ws.budget = new Budget(config.packetRate, config.packetBurst);
   clients.add(ws);
   ws.on("error", console.error);
@@ -449,6 +478,7 @@ wss.on("connection", (ws) => {
     if(ws.role)gameplay.social.logout(ws);
     if(ws.role)for(const m of [gameplay.mentor,gameplay.wedding,gameplay.arena,gameplay.huashan])m.logout(ws);
     if(ws.role)gameplay.questSpawns.logout(ws);
+    if(ws.role)gameplay.dazuo.stopped(ws);
     gameplay.meditation.stop(ws);
     gameplay.jump.stop(ws);
     gameplay.death.stop(ws);
@@ -502,6 +532,7 @@ wss.on("connection", (ws) => {
             w.u32(r.id).str(r.name).u8(r.sex).i32(r.body).f64(Date.now()).u8(0),
           );
           delete r.meditating;
+          delete r.dazuo;
           gameplay.init(r);
           gameplay.death.login(r);
           gameplay.instances.login(r);
@@ -509,6 +540,7 @@ wss.on("connection", (ws) => {
           gameplay.sheet(ws);
           gameplay.catalog(ws);
           gameplay.inventory.login(ws);
+          ws.arrival = 'login';
           enter(ws);
           continue;
         }
@@ -565,8 +597,10 @@ wss.on("connection", (ws) => {
           gameplay.dummy(ws);
           ws.entity = { id: r.id, scene: r.scene, x: r.x, y: r.y, peer: ws, write: w => writeEntity(w,r) };
           world.add(ws.entity);
+          arrival.arrived({ send, observers: e => world.observers(e) }, ws, ws.arrival); ws.arrival = null;
           gameplay.effects.restore(ws.entity);
           gameplay.effects.snapshot(ws, ws.entity);
+          gameplay.buffCd.push(ws);
           gameplay.combo.reset(ws,true);
           gameplay.auto.configPacket(ws);
           gameplay.jump.state(ws);
@@ -579,7 +613,7 @@ wss.on("connection", (ws) => {
           gameplay.social.login(ws);
           gameplay.guild.login(ws);
           // Systems read out of the original client; each answers the panel's "request" op.
-          for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie,
+          for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie, gameplay.lianti, gameplay.equipSets, gameplay.guideSettings, gameplay.flashShop, gameplay.siegeHead, gameplay.chienHon, gameplay.thichKhach, gameplay.formation, gameplay.discord, gameplay.napTichLuy, gameplay.tenMau, gameplay.bagLock, gameplay.playerHead, gameplay.tieuPhi,
             gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
             gameplay.arena, gameplay.huashan]) m.login(ws);
           gameplay.pvp.login(ws);
@@ -589,6 +623,10 @@ wss.on("connection", (ws) => {
           gameplay.inventory.qualities(ws);              // S1442: item quality colours (docs/ITEM-ASSETS.md)
           gameplay.welfare.login(ws);                    // Phúc lợi: count the login day, push the Hint dots
           gameplay.gift.login(ws);                       // Nhận quà: event-bar dot
+          gameplay.eventPage.login(ws);                  // Sự kiện button (c4e0fb041d42 only)
+          gameplay.pkTarget.login(ws);                   // PK mục tiêu S819, once per connection (c4e0fb041d42 only)
+          gameplay.vanTieu.login(ws);                    // Vận tiêu S1063, sent on every scene load as recorded
+          gameplay.guildFlag.login(ws);                  // Cờ bang: S1074 flag hour, S1072 tags of flag holders here
           gameplay.doubleExp.login(ws);                  // Giờ nhân đôi notice
           send(ws,116,w=>{w.u32(r.id);appearance.write(w,r)});
           continue;
@@ -667,6 +705,7 @@ wss.on("connection", (ws) => {
             r.scene = t.target;
             r.x = back?.x || Math.floor(dest.w / 2);
             r.y = back?.y || Math.floor(dest.h / 2);
+            ws.arrival = 'portal';
             enter(ws);
             save();
           }
@@ -694,7 +733,7 @@ async function bootstrap() {
   }
   const { JsonAccounts, MysqlAccounts } = require("./auth/accounts.cjs");
   accounts = sqlStore ? new MysqlAccounts(sqlStore.pool) : new JsonAccounts(() => db, save);
-  portal = require("./auth/portal.cjs").createPortal({
+  portal = require("./auth/portal.cjs").createPortal({ maintenance,
     accounts,
     sessions: portalSessions, remember: rememberTokens, tickets, server: sv, roles: () => db.roles,
   });

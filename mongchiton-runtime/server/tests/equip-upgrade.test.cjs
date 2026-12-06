@@ -49,6 +49,10 @@ function harness(slots, opts = {}) {
 }
 const infoBody = (op, slot) => new Writer().u8(op).i16(slot).i32(0).bytes();
 const startBody = (slot, material, extra) => new Writer().i16(slot).i32(material).u8(extra).bytes();
+// C710 GemInlay (main.js gemInlay): i16 equip slot, i32 equip id, i16 gem bag slot, i32 gem id.
+const inlayBody = (slot, equipId, gemSlot, gemId) => new Writer().i16(slot).i32(equipId).i16(gemSlot).i32(gemId).bytes();
+// C717 Ascend (main.js ascend): i32 item id, i16 slot, i32 material.
+const ascendBody = (itemId, slot, material) => new Writer().i32(itemId).i16(slot).i32(material).bytes();
 const agreeBody = (op, slot, yes) => new Writer().u8(op).i16(slot).u8(yes).bytes();
 // S720 Info: u8 op, i16 slot, i32 itemId, i32 rate, i32 cost, i32 material, i32 count, i32 reward, i32 extra
 const readInfo = (b) => ({ op: b[0], slot: b.readInt16BE(1), itemId: b.readInt32BE(3), rate: b.readInt32BE(7), cost: b.readInt32BE(11), material: b.readInt32BE(15), count: b.readInt32BE(19), reward: b.readInt32BE(23), extra: b.readInt32BE(27) });
@@ -61,10 +65,10 @@ function readConfirm(b) {
 }
 
 // ---- packet layout / validate -------------------------------------------------------------------
-test("codec accepts the 7-byte start packets and rejects a wrong size", () => {
-  for (const id of [701, 703, 704, 710, 711, 717]) {
-    codec.validate(id, Buffer.alloc(7));
-    assert.throws(() => codec.validate(id, Buffer.alloc(6)), /length/);
+test("codec accepts the start packets at the client's sizes and rejects a wrong size", () => {
+  for (const [id, n] of [[701, 7], [703, 7], [704, 7], [710, 12], [711, 7], [717, 10]]) {
+    codec.validate(id, Buffer.alloc(n));
+    assert.throws(() => codec.validate(id, Buffer.alloc(n - 1)), /length/);
   }
   // Info (700) and Agree (708) are shared with Đồ Đằng and already registered.
   codec.validate(700, Buffer.alloc(7));
@@ -104,7 +108,7 @@ test("strengthen info: cost rises and success rate falls with level", () => {
   const h = harness([{ slot: 1, id: WEAPON, count: 1 }]);
   h.m.handle(h.ws, 700, infoBody(1, 1));
   const at0 = readInfo(h.last(720).b);
-  assert.equal(at0.rate, cfg.strengthen.rate[0]);
+  assert.equal(at0.rate, cfg.strengthen.rate[0] / 100); // whole percent on the wire
   assert.equal(at0.cost, cfg.strengthen.copper[0]);
   assert.equal(at0.material, STONE);
   // move the item to level 5 and re-ask
@@ -178,7 +182,7 @@ test("strengthen refuses and consumes nothing without the real stone in the bag"
 // ---- Khảm ngọc (gems) ---------------------------------------------------------------------------
 test("gem inlay writes a socket and remove returns the gem to the bag", () => {
   const h = harness([{ slot: 3, id: ARMOR, count: 1 }, { slot: 100, id: 6101, count: 1 }]);
-  h.m.handle(h.ws, 710, startBody(3, 6101, 0));
+  h.m.handle(h.ws, 710, inlayBody(3, ARMOR, 100, 6101));
   assert.deepEqual(h.item(3).gems, [{ id: 6101, type: cfg.gems.catalog["6101"].type, val: cfg.gems.catalog["6101"].val }]);
   assert.equal(h.count(6101), 0, "the gem left the bag");
   assert.equal(readResult(h.last(722).b).ok, 1);
@@ -192,12 +196,12 @@ test("gem inlay writes a socket and remove returns the gem to the bag", () => {
 
 test("gem inlay refuses a non-gem item id and a full item", () => {
   const h = harness([{ slot: 3, id: ARMOR, count: 1 }, { slot: 100, id: 9999, count: 1 }]);
-  h.m.handle(h.ws, 710, startBody(3, 9999, 0));
+  h.m.handle(h.ws, 710, inlayBody(3, ARMOR, 100, 9999));
   assert.equal(h.item(3).gems, undefined);
   assert.equal(readResult(h.last(722).b).ok, 0);
   // fill all sockets, then one more is refused
   const full = harness([{ slot: 3, id: ARMOR, count: 1, gems: Array(cfg.gems.maxSockets).fill({ id: 6101, type: 1, val: 30 }) }, { slot: 100, id: 6102, count: 1 }]);
-  full.m.handle(full.ws, 710, startBody(3, 6102, 0));
+  full.m.handle(full.ws, 710, inlayBody(3, ARMOR, 100, 6102));
   assert.equal(full.item(3).gems.length, cfg.gems.maxSockets, "no over-socketing");
   assert.equal(full.count(6102), 1, "the gem was not consumed");
 });
@@ -235,7 +239,7 @@ test("innate and ascend raise their instance bytes and feed the stat sum", () =>
   assert.equal(createEquip.bonuses(inn.role).crit, cfg.innate.critInc[0]);
 
   const asc = harness([{ slot: 1, id: WEAPON, count: 1 }, { slot: 100, id: ASCEND, count: 20 }], { random: () => 0 });
-  asc.m.handle(asc.ws, 717, startBody(1, ASCEND, 0));
+  asc.m.handle(asc.ws, 717, ascendBody(WEAPON, 1, ASCEND));
   assert.equal(asc.item(1).ascend, 1);
   assert.equal(createEquip.bonuses(asc.role).atk, cfg.ascend.atkInc[0]);
 });
@@ -316,6 +320,7 @@ test("over the wire: an admin-equipped weapon is strengthened and the sheet upda
     // admin-equip a weapon, hand over strengthen stones and copper (role is online -> refresh pushes 380)
     assert.equal((await admin(role.id, "item-add", { itemId: WEAPON, equip: true })).ok, true);
     assert.equal((await admin(role.id, "item-add", { itemId: STONE, count: 10 })).ok, true);
+    assert.equal((await admin(role.id, "item-add", { itemId: cfg.strengthen.luckyItem, count: 10 })).ok, true);
     assert.equal((await admin(role.id, "basic", { copper: 10_000_000 })).ok, true);
     await until(() => messages.some((b) => b.readInt32BE(2) === 380));
     const sheetAtk = () => { const s = messages.filter((b) => b.readInt32BE(2) === 380).at(-1); return s.subarray(6).readInt32BE(34); };
@@ -325,8 +330,8 @@ test("over the wire: an admin-equipped weapon is strengthened and the sheet upda
     await until(() => messages.some((b) => b.readInt32BE(2) === 380));
     const before = sheetAtk();
     messages.length = 0;
-    // C701 strengthen the worn weapon (slot 1) — level 0 is 100%, so this always succeeds
-    ws.send(frame(701, startBody(1, STONE, 0)));
+    // C701 strengthen the worn weapon (slot 1): level 0 is 50% and ten Đá May Mắn add 50%, so it always succeeds
+    ws.send(frame(701, startBody(1, STONE, 10)));
     await until(() => messages.some((b) => b.readInt32BE(2) === 722) && messages.some((b) => b.readInt32BE(2) === 380));
     const res = messages.find((b) => b.readInt32BE(2) === 722).subarray(6);
     assert.equal(res[1], 1, "strengthen succeeded over the wire");

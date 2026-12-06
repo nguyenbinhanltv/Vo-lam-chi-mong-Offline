@@ -6,12 +6,13 @@ const { Writer, validate } = require('../src/network/codec.cjs');
 const makeYuanpan = require('../src/gameplay/yuanpan.cjs');
 const rules = require('../data/yuanpan.json');
 
-function setup() {
+const { MIRROR, LIVE } = require('../src/build.cjs');
+function setup(build = MIRROR) {
   const sent = [];
   const send = (ws, id, fn) => { const w = new Writer(); fn(w); sent.push({ id, body: w.bytes() }); };
   const granted = [];
   const grant = (r, id, n) => { granted.push({ id, n }); return true; };
-  const yp = makeYuanpan({ send, save: () => {}, grant });
+  const yp = makeYuanpan({ send, save: () => {}, grant, build });
   const ws = { ready: true, role: { id: 4, inventory: { slots: [] } } };
   return { yp, ws, sent, granted, last: (id) => sent.filter(p => p.id === id).at(-1) };
 }
@@ -85,11 +86,32 @@ test('spin without Tinh Thạch is refused (ok=0)', () => {
   assert.equal(parseSpin(s.last(0xc6f).body).ok, false);
 });
 
-test('Open2 (74275 generic channel) is consumed but stays dormant (no reply)', () => {
+test('Open2 (74275 generic channel) is consumed but stays dormant on the mirrored build (no reply)', () => {
   const s = setup();
   const b = Buffer.alloc(5); b.writeInt32BE(-1, 0); b[4] = 1;
   assert.equal(s.yp.handle(s.ws, 0x12223, b), true);
   assert.equal(s.sent.length, 0, 'no State/Cfg emitted for the shared beast channel');
+});
+
+// c4e0fb041d42 chunk-666EEOHG: State reader (i32, u8 kind, kinds 1/2 u8 n x u8, kind 3 u8 n x (u8, i32)) and the
+// Cfg readers cn / dn (u8 n pieces, u8 n sets, i32 max) and Kj (u8 n pieces, u8 n stars, u8 n seals, i32 max).
+test('live Open2 for kinds 1-3 answers an empty State and Cfg; other kinds stay unanswered', () => {
+  for (const kind of [1, 2, 3]) {
+    const s = setup(LIVE);
+    const b = Buffer.alloc(5); b.writeInt32BE(-1, 0); b[4] = kind;
+    assert.equal(s.yp.handle(s.ws, 0x12223, b), true);
+    assert.deepEqual(s.sent.map(p => p.id), [0x12224, 0x12225]);
+    const st = s.sent[0].body;
+    assert.equal(st.length, 6); assert.equal(st[4], kind); assert.equal(st[5], 0);
+    const cfg = s.sent[1].body;
+    assert.equal(cfg[0], kind);
+    assert.equal(cfg.length, kind === 3 ? 8 : 7);
+    assert.ok(cfg.subarray(1).every(x => x === 0));
+  }
+  const s = setup(LIVE);
+  const b = Buffer.alloc(5); b.writeInt32BE(-1, 0); b[4] = 9;
+  assert.equal(s.yp.handle(s.ws, 0x12223, b), true);
+  assert.equal(s.sent.length, 0);
 });
 
 test('login pushes once a prize has been won; persistence round-trips', () => {

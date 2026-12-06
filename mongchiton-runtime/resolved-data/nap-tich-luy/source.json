@@ -1,0 +1,7 @@
+{
+  "feature": "Nạp tích lũy, recharge rewards (C2642, S2643, S2644, claims on C1242), docs/FEATURE-BACKLOG.md E9s",
+  "capture": "capture.jsonl: S2644 (shown, no dot) at login, then C2642 from the event-bar button and its answer (S2643 parts 1-4, S2644) from the live build c4e0fb041d42 on the auto page at 02:43 local on 2026-12-06, with nothing paid. Every S2643 decodes with the 7c1bebf98598 reader `Cq` to the last byte.",
+  "data": "server/data/nap-tich-luy.json holds the recorded reward tables (part 1: 14 daily lists of 6 mocs; part 2: 5 cumulative mocs) and their descriptions.",
+  "notRecorded": "Claims: they need real-money recharge on the original.",
+  "cleaning": "Trimmed to ids 2642-2644 of the login and the one ask. The packets carry event names, dates, item ids and descriptions only; no player or account data."
+}

@@ -3,13 +3,16 @@ const assert = require('node:assert/strict');
 const { Writer } = require('../src/network/codec.cjs');
 const createDeath = require('../src/gameplay/death.cjs');
 
-function fixture({ level = 10, slots = [] } = {}) {
+const { MIRROR, LIVE } = require('../src/build.cjs');
+
+function fixture({ level = 10, slots = [], build = MIRROR, peers = [] } = {}) {
   const sent = [], notices = [], transfers = [], timers = [];
   const ws = { readyState: 1, role: { id: 100001, level, scene: 20001, x: 85, y: 92, combat: { hp: 500, mp: 50 }, inventory: { slots } } };
   ws.entity = { id: ws.role.id, peer: ws };
   const death = createDeath({
     send: (peer, id, fn) => { const w = new Writer(); fn(w); sent.push({ peer, id, body: w.bytes() }); },
-    world: { observers: () => [ws] },
+    world: { observers: () => [ws, ...peers] },
+    build,
     stats: () => ({ hp: 900, mp: 300 }),
     save: () => {},
     transfer: (peer, scene) => { transfers.push(scene); peer.role.scene = scene; return true; },
@@ -103,4 +106,28 @@ test('inside a dungeon the instance dialog (S680) replaces the field prompt; C65
   assert.equal(ws.role.combat.hp, 900);
   assert.deepEqual([...sent.find(p => p.id === 681).body], [1]);
   assert.deepEqual(transfers, []);
+});
+
+// c4e0fb041d42 main.js S814 (0x32e): u32 id, u8 seconds left; observers float the revive countdown, and the id's
+// own client closes its revive dialog, so the dead player never gets the timer, only the left-0 clear.
+test('live build: S814 revive timer goes to the observers on death and clears for everyone on revive', () => {
+  const peer = { readyState: 1 };
+  const { ws, death, sent } = fixture({ level: 12, build: LIVE, peers: [peer] });
+  death.died(ws, {});
+  const timers = sent.filter(p => p.id === 0x32e);
+  assert.deepEqual(timers.map(p => p.peer), [peer]);
+  assert.equal(timers[0].body.length, 5);
+  assert.deepEqual([timers[0].body.readUInt32BE(0), timers[0].body[4]], [100001, 30]);
+  sent.length = 0;
+  assert.equal(death.revive(ws, 0), true);
+  const clears = sent.filter(p => p.id === 0x32e);
+  assert.deepEqual(clears.map(p => p.peer).sort((a, b) => (a === ws) - (b === ws)), [peer, ws]);
+  assert.ok(clears.every(p => p.body[4] === 0));
+});
+
+test('mirrored build sends no S814', () => {
+  const { ws, death, sent } = fixture({ level: 12, peers: [{ readyState: 1 }] });
+  death.died(ws, {});
+  death.revive(ws, 0);
+  assert.equal(sent.filter(p => p.id === 0x32e).length, 0);
 });

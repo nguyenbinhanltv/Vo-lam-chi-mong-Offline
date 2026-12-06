@@ -1,0 +1,7 @@
+{
+  "feature": "Bộ trang bị (S1214 equipment sets), docs/FEATURE-BACKLOG.md C3",
+  "capture": "capture.jsonl: one S1214 as the live build c4e0fb041d42 sends it at login. All 20 S1214 frames in two recordings (2026-12-05/06) were identical.",
+  "role": "Level 13-18 role wearing six level-1 white pieces (101131, 102101, 103131, 104131, 105131, 106131), no stars, gems or innate at the cap.",
+  "reader": "Build 7c1bebf98598 chunk-EPVNXJQC reader O: u8 n, n x u8 counts -> 06 | 06 00 00 00 00 00. The live build appends, per set, u8 k and k x i32 parameters (e.g. 1200, 500, 500); the mirrored reader never reads them, so the server does not send them.",
+  "local": "The counting rules (see server/src/gameplay/equip-sets.cjs) are local; the original's server-side rules are not observable on the free account."
+}

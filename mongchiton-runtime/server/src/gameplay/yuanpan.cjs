@@ -15,11 +15,25 @@
 // multi-kind state/cfg channel for several no-packet sub-views (hoàng đạo / tinh linh beast / ...);
 // each kind has a different body, so the server cannot emit one generic empty reply safely — it
 // consumes C 0x12223 and stays dormant (sends nothing). See docs/PROTOCOL-YUANPAN.md.
+// Build c4e0fb041d42 names the channel (chunk-666EEOHG `B` State 0x12224 / Cfg 0x12225, `F` Open 0x12223; registry
+// `G`): exactly three kinds use it, each a character-panel tab of 12 worn pieces with per-piece stats:
+//   kind 1 Hoàng Đạo (plugin "hoangdao", feature 2161, pieces from 722229), kind 2 Bàn Quay (plugin "banquay", feature
+//   2162, pieces from 308353), kind 3 Vương Gia (plugin "vuonggia", feature 2248, pieces from 723563).
+//   S 74276 State i32, u8 kind, then kinds 1 / 2: u8 n x u8 have; kind 3: u8 n x (u8 have, i32 id)
+//   S 74277 Cfg   u8 kind, then kind 1: u8 n x (i32 pos, u8 slot, i32 item, 8 x f64 stats, i32 võ công), u8 n x (u8 count,
+//                 f64 phòng thủ, i32 võ công), i32 võ công max; kind 2: the same with u8 chiến loại + i32 chiến % in place
+//                 of the piece võ công and f64 tấn công in the set rows; kind 3: u8 n x (i32 pos, u8 slot, str name,
+//                 u8 n x i32 star items), u8 n x (u8 star, 8 x f64, i32 võ công), u8 n x (i32 item, str name, str text),
+//                 i32 võ công max
+// None of the three piece sets is in this server's item catalog and the features stay closed, so the tabs never show.
+// LOCAL: on the live build an Open for kind 1-3 gets an empty State and an empty Cfg (no pieces), so a tab reached
+// anyway draws empty instead of waiting; other kinds stay unanswered.
 const rules = require('../../data/yuanpan.json');
 
 const C_OPEN = 0xc6c, C_SPIN = 0xc6e, C_CLAIM = 0xc70;
 const S_INFO = 0xc6d, S_SPIN = 0xc6f, S_CLAIM = 0xc71;
-const C_OPEN2 = 0x12223;
+const C_OPEN2 = 0x12223, S_STATE2 = 0x12224, S_CFG2 = 0x12225;
+const { isLive } = require('../build.cjs');
 const WHEEL = Array.isArray(rules.wheel) ? rules.wheel : [];
 
 function init(r) {
@@ -47,7 +61,14 @@ function rollSlot() {
   return WHEEL.length - 1;
 }
 
-module.exports = function createYuanpan({ send, save = () => {}, grant = () => false, onChange = () => {} }) {
+module.exports = function createYuanpan({ send, save = () => {}, grant = () => false, onChange = () => {}, build }) {
+  const live = isLive(build);
+  // Empty State / Cfg for the three known kinds (layouts above).
+  function open2(ws, kind) {
+    if (!live || kind < 1 || kind > 3) return;
+    send(ws, S_STATE2, w => w.i32(0).u8(kind).u8(0));
+    send(ws, S_CFG2, w => { w.u8(kind).u8(0).u8(0); if (kind === 3) w.u8(0); w.i32(0); });
+  }
   const notice = (ws, text) => send(ws, 112, (w) => w.u8(1).str(text));
   function info(ws) {
     const r = ws.role, y = init(r);
@@ -91,7 +112,7 @@ module.exports = function createYuanpan({ send, save = () => {}, grant = () => f
     if (id === C_SPIN) { if (b.length !== 1) throw Error('yuanpan spin length'); if (ws.ready) spin(ws, b[0]); return true; }
     if (id === C_CLAIM) { if (b.length !== 0) throw Error('yuanpan claim length'); if (ws.ready) claim(ws); return true; }
     // Generic shared beast/attribute channel: consume and stay dormant (no safe generic reply).
-    if (id === C_OPEN2) { if (b.length !== 5) throw Error('yuanpan open2 length'); return true; }
+    if (id === C_OPEN2) { if (b.length !== 5) throw Error('yuanpan open2 length'); if (ws.ready) open2(ws, b[4]); return true; }
     return false;
   }
   // Dormant for the mirror: only push if a spin is pending or the role has claimed a prize before.

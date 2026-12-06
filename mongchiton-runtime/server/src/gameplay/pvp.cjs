@@ -30,6 +30,7 @@
 // the hard-locked hubs, revenge/assassination rewards and duel timings in server/data/pk-rules.json.
 const PK_RULES = require("../../data/pk-rules.json");
 const { reward: progress } = require("./progression.cjs");
+const { writeHit } = require("../combat/hit.cjs");
 const AVENGE = 0x79b, REWARD = 0x799;
 const MODES = [
   "[Hòa bình] Bạn không thể PK với bất kỳ ai.",
@@ -45,7 +46,11 @@ const FLAG = PK_RULES.guildFlagBuffs;
 
 module.exports = function pvp({ send, clients, world, scenes, roles, save, notice, members = () => [],
   hp, maxHp, def, flying = () => false, died, refresh, now = Date.now, locked = () => false,
-  duelOpp = () => false, arenaMatch = () => false, duelMatch = () => false, onDuelDeath = () => {} }) {
+  duelOpp = () => false, arenaMatch = () => false, duelMatch = () => false, onDuelDeath = () => {},
+  alert = () => {}, killed = () => {}, hurt = () => {}, took = () => {} }) {
+  // alert(ws, type, other, count): the Trợ Chiến S50692 toast (tro-chien.cjs): 1 attacked (at most once per
+  // ALERT_GAP_MS per attacker), 2 killed (an-oan.cjs counts per killer), 3 revenge done (the nth revenge).
+  const ALERT_GAP_MS = 20000, lastAlert = new Map(); // LOCAL gap
   const role = id => roles().find(r => r.id === id);
   const guildOf = id => roles().map(r => r.guildData).filter(Boolean).find(g => g.members.some(m => m.id === id))?.id || 0;
   const online = id => [...clients].find(p => p.ready && p.role?.id === id);
@@ -94,7 +99,8 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     if (m === 2 && guildOf(a.id) && guildOf(a.id) === guildOf(v.id)) return MODES[2];
     if (v.level < PROTECT_LEVEL && !clearProtect(ws, victim)) return PROTECTED;
     // Server auto-combat only hunts monsters; the client says the same while its own auto is on (main.js `x9`).
-    if (!opts.ignoreAuto && ws.auto && !ws.auto.paused) return AUTO_ON;
+    // Trợ Chiến Sát Trận (tro-chien.cjs) runs the server auto against players (ws.auto.pvp).
+    if (!opts.ignoreAuto && ws.auto && !ws.auto.paused && !ws.auto.pvp) return AUTO_ON;
     return "";
   }
   // A player as a combat target, shaped like a monster actor for selectTargets and the cast loop.
@@ -140,6 +146,7 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     hate(v, ws.role.id, 1);
     hate(ws.role, v.id, -1);
     died(peer, { id: ws.role.id, name: ws.role.name }, deathMode(kind));
+    if (kind !== "duel") { alert(peer, 2, ws.role, 0); killed(ws, peer); } // an-oan.cjs Sổ Ân Oán, sat-tran.cjs stats
     if (kind === "duel") onDuelDeath(peer);
     else if (kind === "cisha") { delete ws.role.cishaTarget; grantReward(ws, PK_RULES.cishaReward, `Ám sát thành công! Đã hạ ${v.name}.`); }
     else if (kind === "revenge") revengeDone(ws, peer);
@@ -149,6 +156,7 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     r.pkPursue = (r.pkPursue || []).filter(x => x !== id);
     r.pkAvenged = (r.pkAvenged || 0) + 1;
     grantReward(ws, PK_RULES.revengeReward, `BÁO THÙ THÀNH CÔNG! Đã báo thù ${peer.role.name} (lần báo thù thứ ${r.pkAvenged}).`);
+    alert(ws, 3, peer.role, r.pkAvenged);
   }
   // Rewards for a completed Ám sát / Báo thù are LOCAL: the client's reward table is on the cross-server
   // Thích Khách Mật Lệnh backend, which this local server does not host (see docs/PROTOCOL-PK.md).
@@ -162,16 +170,22 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     const v = peer.role;
     if (flying(peer) || hp(v) <= 0) return 0;
     engage(ws, peer);
+    hurt(peer, ws.role.id); // tro-chien.cjs Sát Trận answers hits
     const damage = Math.max(1, Math.floor(raw - def(v) * 0.2)), before = hp(v), left = Math.max(0, before - damage);
     v.combat.hp = left;
+    took(peer, ws, { skill, dmg: damage, hp: left }); // death-report.cjs (S839)
     const viewers = new Set(world.observers(peer.entity));
     viewers.add(ws); viewers.add(peer);
     for (const p of viewers) {
-      send(p, 109, w => w.u32(ws.role.id).u32(v.id).i32(left).i32(damage).u8(0).i32(skill));
+      send(p, 109, w => writeHit(w, { attacker: ws.role.id, target: v.id, skill, damage, hp: left }));
       send(p, 110, w => w.u32(v.id).i32(left).i32(maxHp(v)));
       if (left === 0) send(p, 111, w => w.u32(v.id).u32(ws.role.id));
     }
     if (left === 0) fell(ws, peer);
+    else if (exemptKind(ws, v.id) !== "duel") {
+      const key = v.id + ':' + ws.role.id, t = now();
+      if (!(t - (lastAlert.get(key) ?? -Infinity) < ALERT_GAP_MS)) { lastAlert.set(key, t); alert(peer, 1, ws.role, 0); }
+    }
     refresh(peer);
     save();
     return before - left;
@@ -192,10 +206,11 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     const left = hp(v) - damage;
     v.combat.hp = left;
     v.combat.inCombatUntil = now() + WINDOW_MS;
+    took(peer, by, { skill: e.id || 0, dmg: damage, hp: left, how: 1 });
     const viewers = new Set(world.observers(peer.entity));
     viewers.add(by); viewers.add(peer);
     for (const p of viewers) {
-      send(p, 109, w => w.u32(by.role.id).u32(v.id).i32(left).i32(damage).u8(0).i32(e.id || 0));
+      send(p, 109, w => writeHit(w, { attacker: by.role.id, target: v.id, skill: e.id || 0, damage, hp: left }));
       send(p, 110, w => w.u32(v.id).i32(left).i32(max));
       if (left === 0) send(p, 111, w => w.u32(v.id).u32(by.role.id));
     }

@@ -39,7 +39,7 @@ const itemLook = d => ({ iconUrl: itemAssets.iconUrl(d), color: d?.quality ? ite
 
 module.exports = function createAdmin({
   token, allowRemote = false, local = false, roles, save, flush, init, grant, online, refresh, kick, notice,
-  transfer, landing, scenes, accounts, createRole, removeRole, log = console.log,
+  transfer, landing, scenes, accounts, createRole, removeRole, log = console.log, bugReports = () => [],
 }) {
   const open = local === true && !allowRemote;
   const hasToken = typeof token === 'string' && token.length >= MIN_TOKEN;
@@ -262,6 +262,8 @@ module.exports = function createAdmin({
     try {
       if (req.method === 'GET' && route === 'me') return json({ ok: true, open });
       if (req.method === 'GET' && route === 'catalog') return json({ ok: true, ...catalog });
+      // Players' reports from the in-game form (gameplay/bug-report.cjs), newest first.
+      if (req.method === 'GET' && route === 'bug-reports') return json({ ok: true, reports: bugReports() });
       if (req.method === 'GET' && route === 'roles') {
         const q = String(new URL(req.url, 'http://x').searchParams.get('q') || '').trim().toLowerCase();
         const list = roles().filter(r => !q || String(r.id) === q || r.name.toLowerCase().includes(q) || String(r.account).toLowerCase().includes(q));

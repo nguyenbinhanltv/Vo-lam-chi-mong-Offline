@@ -1,0 +1,6 @@
+{
+  "feature": "Trân Phẩm limited-time shop (C2840/C2841, S2850/S2851), docs/FEATURE-BACKLOG.md C5",
+  "capture": "capture.jsonl: S2851 On (u8 1) at login and later pushes, C2840 and its S2850 list (17 rows, empty hidden list) from the live build c4e0fb041d42 on the auto page, 02:43 local time. The list decodes with the 7c1bebf98598 reader to the last byte.",
+  "notRecorded": "C2841 Buy: it spends TPoint on the original.",
+  "local": "Rows start each day with their whole total; server-wide counts are in memory and reset at local 0h; a buy answers with a notice and a fresh list; rows whose item the local catalog lacks (9709, 1311-1314) refuse to sell."
+}

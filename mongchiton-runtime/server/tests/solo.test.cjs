@@ -1,5 +1,7 @@
 // Solo play (server/data/solo-rules.json, LOCAL): every activity that needs a second person can be
 // started and finished by one, and the multi-player path still behaves the same when others are there.
+// C900 Register: build c4e0fb041d42 adds a pick-flags byte (arena.cjs LIVE_SIZES).
+const ARENA_REGISTER = Buffer.from(require('../src/build.cjs').isLive() ? [1, 0] : [1]);
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {World}=require('../src/world/world.cjs');
@@ -65,7 +67,7 @@ test('Liên Đấu alone: a bot fills the seat, no ready check, the bot fights, 
  const h=harness();
  try{
   const a=h.player('Mot');
-  h.game.handle(a,900,Buffer.from([1]));h.settle();
+  h.game.handle(a,900,ARENA_REGISTER);h.settle();
   assert.equal(h.last(a,921).b[0],1,'queued');
   t.mock.timers.tick(rules.arena.botWaitMs);h.settle();
   assert.equal(h.of(a,920).length,0,'a lone player gets no confirmation panel');
@@ -124,7 +126,7 @@ test('Liên Đấu: a bot that downs the player scores, and the player stands up
  const h=harness();
  try{
   const a=h.player('Hai',{level:25});
-  h.game.handle(a,900,Buffer.from([1]));h.settle();
+  h.game.handle(a,900,ARENA_REGISTER);h.settle();
   t.mock.timers.tick(rules.arena.botWaitMs);h.settle();t.mock.timers.tick(5000);h.settle();h.settle();
   a.role.combat.hp=1;
   for(let i=0;i<60&&a.role.combat.hp>0;i++){t.mock.timers.tick(250);h.settle();}
@@ -154,7 +156,7 @@ test('Liên Đấu with three humans: 2 vs 2 with one bot, the humans still conf
  const h=harness();
  try{
   const ps=['A','B','C'].map(n=>h.player(n));
-  for(const p of ps)h.game.handle(p,900,Buffer.from([1]));h.settle();
+  for(const p of ps)h.game.handle(p,900,ARENA_REGISTER);h.settle();
   t.mock.timers.tick(rules.arena.botWaitMs);h.settle();
   const c=h.last(ps[0],920).b;assert.ok(c,'S920 to the humans');
   let o=1;o+=2+c.readUInt16BE(o);o+=4;o+=2+c.readUInt16BE(o);o+=2;assert.equal(c[o],4,'roster of four');
@@ -167,7 +169,7 @@ test('Liên Đấu with three humans: 2 vs 2 with one bot, the humans still conf
  const g=harness();
  try{
   const ps=['A','B','C','D','E','F'].map(n=>g.player(n));
-  for(const p of ps)g.game.handle(p,900,Buffer.from([1]));g.settle();
+  for(const p of ps)g.game.handle(p,900,ARENA_REGISTER);g.settle();
   t.mock.timers.tick(rules.arena.botWaitMs);g.settle();
   for(const p of ps)g.game.arena.handle(p,901,Buffer.from([1,1]));
   t.mock.timers.tick(5000);g.settle();g.settle();
@@ -181,7 +183,7 @@ test('the bot copies a saved character of similar level before mirroring the pla
  try{
   h.player('Xa',{level:30,online:false});const near=h.player('Gan',{level:98,online:false});
   const a=h.player('Ba');
-  h.game.handle(a,900,Buffer.from([1]));h.settle();t.mock.timers.tick(rules.arena.botWaitMs);h.settle();
+  h.game.handle(a,900,ARENA_REGISTER);h.settle();t.mock.timers.tick(rules.arena.botWaitMs);h.settle();
   t.mock.timers.tick(5000);h.settle();h.settle();
   assert.equal(h.game.arena.bots()[0].template,near.role);
   assert.equal(h.game.arena.bots()[0].role.name,'Gan (Bóng)');
@@ -264,7 +266,7 @@ test('stand-ins: with no other character a partner joins the friend list and a m
   assert.match(h.text(a),/Đã nhận Cường Thân Dược|Cường Thân Dược/);
   assert.equal(h.game.mentor.state(a.role).takeDay.length>0,true);
   // Stand-ins never become arena bots.
-  h.game.handle(a,900,Buffer.from([1]));h.settle();t.mock.timers.tick(rules.arena.botWaitMs);h.settle();
+  h.game.handle(a,900,ARENA_REGISTER);h.settle();t.mock.timers.tick(rules.arena.botWaitMs);h.settle();
   assert.equal(h.game.arena.bots()[0].template,a.role);
  }finally{h.close();}
 });
@@ -307,7 +309,7 @@ test('phó bản and Bang hội alone: entry needs no team, the run completes wi
   }
   assert.equal(h.game.instances.runs.get(a.place.run).done,true);
   // Liên Đấu is not joined from inside a copy: the match would bring the player back to a scene with no copy.
-  h.game.handle(a,900,Buffer.from([1]));assert.match(h.text(a),/rời phó bản/);
+  h.game.handle(a,900,ARENA_REGISTER);assert.match(h.text(a),/rời phó bản/);
   assert.ok((a.role.exp||0)>exp||a.role.level>level,'reward');
   // Bang hội: found with one member, then the leader-only operations work alone.
   a.role.level=30;a.role.copper=2_000_000;a.role.inventory.slots.push({slot:129,id:1209,count:1});   // no catalog row for Bang Chủ Lệnh yet (see SOLO-PLAY.md)

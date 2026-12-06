@@ -4,9 +4,10 @@ function displayFlags(e) {
   return (e.itemBuff || personalBuffs.has(e.id)) ? ((e.flags??1)|5)&~2 : (e.flags??1)|7;
 }
 // Wire schemas: main.js buff handlers 610/611/612/613; chunk-FYVAJ226.js reader ct.
+const {writeTip,S_TIP}=require('./buff-tips.cjs');
 class Effects {
-  constructor({send,world,now=Date.now,schedule=setTimeout,cancel=clearTimeout,onPulse=()=>{},onChange=()=>{}}) {
-    Object.assign(this,{send,world,now,schedule,cancel,onPulse,onChange});this.timers=new Map();
+  constructor({send,world,tips=null,now=Date.now,schedule=setTimeout,cancel=clearTimeout,onPulse=()=>{},onChange=()=>{}}) {
+    Object.assign(this,{send,world,tips,now,schedule,cancel,onPulse,onChange});this.timers=new Map();this.texts=new Map();
   }
   state(entity) {
     if(entity.peer){entity.peer.role.combat ||= {};return entity.peer.role.combat.effects ||= {};}
@@ -16,7 +17,17 @@ class Effects {
     return w.i32(e.id).i32(e.icon).i32(e.effect||0).u8(displayFlags(e)).u8(e.status).u8(0)
       .f64(Math.max(0,e.until-this.now())).f64(e.duration).f64(0);
   }
-  text(peer,e) {this.send(peer,613,w=>w.u8(1).i32(e.id).i32(e.icon).str(e.name).str(e.desc));}
+  text(peer,e) {this.texts.set(e.id,{icon:e.icon,name:e.name||'',desc:e.desc||''});this.send(peer,613,w=>w.u8(1).i32(e.id).i32(e.icon).str(e.name).str(e.desc));this.tip(peer,e.id);}
+  // S617 BuffTip (build c4e0fb041d42 only, see buff-tips.cjs): sent with the text and on a C630 ask.
+  tip(peer,id) {const t=this.tips?.get(id);if(t)this.send(peer,S_TIP,w=>writeTip(w,id,t));}
+  // C630 BuffAsk (u8 n, n x i32 buff id; main.js "buff" module, sent for ids whose text the client lost,
+  // e.g. after a reconnect): answer S613 with the texts this server has shown. Unknown ids are left out.
+  answerAsk(peer,b) {
+    const n=b[0], rows=[];
+    for(let i=0;i<n&&1+i*4+4<=b.length;i++){const id=b.readInt32BE(1+i*4),t=this.texts.get(id);if(t)rows.push([id,t]);this.tip(peer,id);}
+    if(rows.length)this.send(peer,613,w=>{w.u8(rows.length);for(const [id,t] of rows)w.i32(id).i32(t.icon).str(t.name).str(t.desc);});
+    return true;
+  }
   snapshot(peer,entity) {
     const effects=Object.values(this.state(entity)).filter(e=>e.until>this.now());
     if(!effects.length)return;

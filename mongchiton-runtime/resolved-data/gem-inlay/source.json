@@ -1,0 +1,18 @@
+{
+  "about": "Gem inlay panel Info recorded on the original game on 2026-12-06 by the auto page (server/scripts/capture-ws.cjs): in Chung Nam Sơn 2 the role opened the bag, picked 'Khảm đá' from the item menu of an unenhanced Lục Thiết Khuyên (item 101131, bag slot 100, no gems) and closed the panel. Nothing was inlaid (the role had no gem). Exported with capture-decode.cjs export (ids 700-720) and trimmed to this one exchange. Item ids only; no names.",
+  "build": "c4e0fb041d42 (the live client). The 7c1bebf98598 forge store (main.js, panel class `rk`, className 'eq-inlay', enums in chunk-XO7GRDPU) sends and reads the same layouts.",
+  "observed": [
+    "C700 op 11 (GemInlay), i16 slot 100, i32 item 101131 -> S720 op 11, slot 100, item 101131, rate 0, copper 0, material 0, count 0, reward 0, extra 5.",
+    "The panel text says inlaying and removing cost nothing and always succeed; it shows the item's gems in a tray."
+  ],
+  "client": [
+    "The panel keeps S720 extra as its socket count and refuses to inlay while it is below 0.",
+    "C710 GemInlay is 12 bytes: i16 equip slot, i32 equip id, i16 gem bag slot, i32 gem id (sent after a bind confirm when the gear is unbound).",
+    "C711 GemRemove is 7 bytes: i16 equip slot, i32 equip id, u8 socket index.",
+    "C717 Ascend is 10 bytes: i32 item id, i16 slot, i32 material; C709 GemMerge is i16 slot, i32 gem id, u8 all (merge every same gem)."
+  ],
+  "local": [
+    "Whether extra counts all sockets or the free ones is not recorded; this server sends its 5 sockets.",
+    "Inlay and remove results were not recorded (no gem): the gem fills the next free socket and removal returns it to the bag."
+  ]
+}

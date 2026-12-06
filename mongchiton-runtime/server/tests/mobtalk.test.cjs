@@ -9,10 +9,11 @@ const { createMobtalk, weigh, spawnableCfgIds } = require('../src/mobtalk.cjs');
 const mobSpeech = require('../src/gameplay/mob-speech.cjs');
 const reference = require('../scripts/client-data.cjs'); // the reference decrypt, not the server's
 const { Writer } = require('../src/network/codec.cjs');
+const SERVED = 'v/' + require('../src/build.cjs').BUILD; // the build the server is set to (CLIENT_BUILD)
 
 const ROOT = path.resolve(__dirname, '../..');
 const CDN = path.join(ROOT, 'client/cdn-mct.tepaylink.vn/h5');
-const BUILD = path.join(CDN, 'v/7c1bebf98598');
+const BUILD = path.join(CDN, SERVED);
 const EXTRA = JSON.parse(fs.readFileSync(path.join(ROOT, 'server/data/mobtalk-extra.json'), 'utf8'));
 const key = reference.loadKey();
 const MOBTALK = reference.fileName(key, 'mobtalk.json'), MOBS = reference.fileName(key, 'mobs.json');
@@ -129,7 +130,7 @@ test('editing shareA changes the mix', () => {
 
 test('the served .vres decrypts, with the reference client-data.cjs decrypt, to the merged JSON', () => {
   const m = createMobtalk({ enabled: true, ...silent });
-  assert.equal(m.files.mobtalk, 'v/7c1bebf98598/' + MOBTALK);
+  assert.equal(m.files.mobtalk, SERVED + '/' + MOBTALK);
   const served = m.serve(m.files.mobtalk);
   assert.ok(served && /^"vlcm-mobtalk-[0-9a-f]{20}"$/.test(served.etag));
   assert.deepEqual(decoded(served.data), m.merged);
@@ -140,7 +141,7 @@ test('the served .vres decrypts, with the reference client-data.cjs decrypt, to 
   assert.deepEqual(mobs, { ...before, talks: {} });
   // Stable bytes across builds of the same content (ETag survives a restart).
   assert.ok(createMobtalk({ enabled: true, ...silent }).serve(m.files.mobtalk).data.equals(served.data));
-  assert.equal(m.serve('v/7c1bebf98598/' + reference.fileName(key, 'mobs-not-there.json')), null);
+  assert.equal(m.serve(SERVED + '/' + reference.fileName(key, 'mobs-not-there.json')), null);
 });
 
 test('MOBTALK_EXTRA=0 serves the original bytes, and monsters keep only their original lines', () => {
@@ -153,7 +154,7 @@ test('MOBTALK_EXTRA=0 serves the original bytes, and monsters keep only their or
     assert.equal(m.serve(m.files.mobs), null);
     assert.deepEqual(m.table.get(2457), decoded(original(MOBTALK))[2457]);
   } finally { if (prev === undefined) delete process.env.MOBTALK_EXTRA; else process.env.MOBTALK_EXTRA = prev; }
-  assert.equal(createMobtalk({ enabled: false, ...silent }).serve('v/7c1bebf98598/' + MOBTALK), null);
+  assert.equal(createMobtalk({ enabled: false, ...silent }).serve(SERVED + '/' + MOBTALK), null);
 });
 
 test('a failed build warns once and falls back to the originals', () => {
@@ -171,8 +172,8 @@ test('a failed build warns once and falls back to the originals', () => {
       const m = createMobtalk({ enabled: true, warn: (s) => warnings.push(s), ...opts });
       assert.equal(warnings.length, 1, name);
       assert.match(warnings[0], /^\[mobtalk\]/);
-      assert.equal(m.serve('v/7c1bebf98598/' + MOBTALK), null, name);
-      assert.equal(m.serve('v/7c1bebf98598/' + MOBS), null, name);
+      assert.equal(m.serve(SERVED + '/' + MOBTALK), null, name);
+      assert.equal(m.serve(SERVED + '/' + MOBS), null, name);
       assert.notEqual(m.mode, 'merged');
       // Content failures keep the original table for speech; a key/mirror failure keeps none.
       if (m.mode === 'original') assert.deepEqual(m.table.get(2457), decoded(original(MOBTALK))[2457]);
@@ -237,7 +238,7 @@ async function stop({ child, dir }) {
 test('HTTP: the client path of data/mobtalk.json serves the merged table, with ETag; MOBTALK_EXTRA=0 the original bytes', { timeout: 30000 }, async () => {
   let s = await serve({ PORT: String(port) });
   try {
-    for (const url of [`/cdn/v/7c1bebf98598/${MOBTALK}`, `/cdn/${MOBTALK}`]) {
+    for (const url of [`/cdn/${SERVED}/${MOBTALK}`, `/cdn/${MOBTALK}`]) {
       const r = await fetch(`http://127.0.0.1:${port}${url}`);
       assert.equal(r.status, 200, url);
       assert.equal(r.headers.get('cache-control'), 'no-cache');
@@ -246,14 +247,14 @@ test('HTTP: the client path of data/mobtalk.json serves the merged table, with E
       assert.deepEqual(decoded(body), createMobtalk({ enabled: true, ...silent }).merged);
       assert.equal((await fetch(`http://127.0.0.1:${port}${url}`, { headers: { 'If-None-Match': etag } })).status, 304);
     }
-    const mobs = Buffer.from(await (await fetch(`http://127.0.0.1:${port}/cdn/v/7c1bebf98598/${MOBS}`)).arrayBuffer());
+    const mobs = Buffer.from(await (await fetch(`http://127.0.0.1:${port}/cdn/${SERVED}/${MOBS}`)).arrayBuffer());
     assert.deepEqual(decoded(mobs).talks, {});
     assert.doesNotMatch(s.err(), /\[mobtalk\]/);
   } finally { await stop(s); }
   s = await serve({ PORT: String(port + 1), MOBTALK_EXTRA: '0' });
   try {
     for (const rel of [MOBTALK, MOBS]) {
-      const r = await fetch(`http://127.0.0.1:${port + 1}/cdn/v/7c1bebf98598/${rel}`);
+      const r = await fetch(`http://127.0.0.1:${port + 1}/cdn/${SERVED}/${rel}`);
       assert.ok(Buffer.from(await r.arrayBuffer()).equals(original(rel)), rel);
       assert.equal(r.headers.get('etag'), null);
     }
