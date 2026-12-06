@@ -1,0 +1,26 @@
+# ingress-nginx (the default on RKE2 / Rancher-provisioned clusters). WebSocket upgrades work as is;
+# the timeouts keep idle game sockets open (the server pings every 5 s). For k3s with Traefik see
+# docs/DEPLOY-K8S.md. Replace game.example.com with your domain.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mongchiton
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    # HTTPS with cert-manager (if installed): uncomment and keep the tls block below.
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: game.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: mongchiton, port: { name: http } }
+  tls:
+    - hosts: [game.example.com]
+      secretName: mongchiton-tls
