@@ -1,0 +1,91 @@
+# MySQL 8.4 for the character data (authoritative once the server has MYSQL_URL).
+# One pod with its own 5 Gi volume. On first start the official image creates the database "mongchiton"
+# and the user "mongchiton" from the secret; the tables come from npm run db:migrate (migrate-job.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-config
+data:
+  # Same settings as deploy/mysql/mongchiton.cnf, minus bind-address (the NetworkPolicy limits access).
+  mongchiton.cnf: |
+    [mysqld]
+    mysqlx = OFF
+    character-set-server = utf8mb4
+    collation-server = utf8mb4_unicode_ci
+    # Character rows hold the full role JSON; keep packets well above that.
+    max_allowed_packet = 64M
+    # The game uses a pool of 4 connections.
+    max_connections = 64
+    innodb_buffer_pool_size = 256M
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  labels: { app: mysql }
+spec:
+  clusterIP: None          # headless: mysql.mongchiton.svc resolves to the pod
+  selector: { app: mysql }
+  ports:
+    - { name: mysql, port: 3306 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  labels: { app: mysql }
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels: { app: mysql }
+  template:
+    metadata:
+      labels: { app: mysql }
+    spec:
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        fsGroup: 999           # the image's mysql user
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          ports:
+            - { name: mysql, containerPort: 3306 }
+          env:
+            - { name: MYSQL_DATABASE, value: mongchiton }
+            - { name: MYSQL_USER, value: mongchiton }
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: mongchiton-db-secrets, key: MYSQL_PASSWORD } }
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: mongchiton-db-secrets, key: MYSQL_ROOT_PASSWORD } }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/mysql }
+            - { name: config, mountPath: /etc/mysql/conf.d }
+          # mysqladmin ping succeeds once mysqld answers, even without credentials.
+          startupProbe:
+            exec: { command: ["mysqladmin", "ping", "-h", "127.0.0.1", "--silent"] }
+            periodSeconds: 5
+            failureThreshold: 60     # the first start initialises the data directory
+          livenessProbe:
+            exec: { command: ["mysqladmin", "ping", "-h", "127.0.0.1", "--silent"] }
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            exec: { command: ["mysqladmin", "ping", "-h", "127.0.0.1", "--silent"] }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { memory: 1Gi }
+      volumes:
+        - name: config
+          configMap: { name: mysql-config }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 5Gi
+        # storageClassName: longhorn

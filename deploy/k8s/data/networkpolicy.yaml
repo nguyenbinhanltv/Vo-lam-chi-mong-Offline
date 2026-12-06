@@ -1,0 +1,32 @@
+# Only the game server (and the one-off migration Job) may reach MySQL; only the game server may
+# reach Redis. Needs a CNI that enforces NetworkPolicy (Canal / Calico on RKE2 do).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mysql-from-game
+spec:
+  podSelector:
+    matchLabels: { app: mysql }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app, operator: In, values: [mongchiton, mongchiton-db-migrate] }
+      ports:
+        - { protocol: TCP, port: 3306 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-from-game
+spec:
+  podSelector:
+    matchLabels: { app: redis }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: mongchiton }
+      ports:
+        - { protocol: TCP, port: 6379 }

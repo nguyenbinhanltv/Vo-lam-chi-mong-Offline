@@ -13,3 +13,5 @@ server/storage/captures/
 .claude/launch.json
 # Kubernetes secret with real values (deploy/k8s/secret.example.yaml is the template)
 deploy/k8s/secret.yaml
+# Real values for the optional in-cluster MySQL / Redis (deploy/k8s/data/secret.example.yaml is the template)
+deploy/k8s/data/secret.yaml

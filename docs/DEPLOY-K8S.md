@@ -13,6 +13,8 @@ This runs the game server as one pod on a Kubernetes cluster that Rancher manage
 | `deploy/k8s/deployment.yaml` | One replica, `Recreate`, probes on `/healthz`, volume mounted. |
 | `deploy/k8s/service.yaml`, `ingress.yaml` | ClusterIP service and an ingress-nginx ingress with WebSocket timeouts. |
 | `deploy/k8s/networkpolicy.yaml` | Lets only the ingress controller reach port 3100 (the server trusts its `X-Real-IP`). |
+| `deploy/k8s/data/` | Optional MySQL 8.4 and Redis 7 in the same namespace, their NetworkPolicies and a migration Job (section 6). |
+| `.github/workflows/docker-image.yml` | Builds the image on GitHub Actions and pushes it to Docker Hub (section 1). |
 
 Two server settings exist for containers:
 
@@ -35,7 +37,44 @@ Two server settings exist for containers:
 
 ## 1. Build and push the image
 
-The image holds the whole client mirror, so it is several GB. Build it on a machine with Docker and enough disk. Run from the repository root:
+The image holds the whole client mirror, so it is several GB. Two ways to build it: on GitHub Actions (recommended, nothing to install), or on your own machine.
+
+### On GitHub Actions, pushed to Docker Hub
+
+`.github/workflows/docker-image.yml` builds the image and pushes it to Docker Hub.
+
+1. **Create a private repository on Docker Hub**, for example `mongchiton`. It must be private: the image contains the publisher's client and data. The free plan includes one private repository.
+2. **Create an access token** on Docker Hub: Account settings → Personal access tokens → Generate, with Read & Write scope.
+3. **Add the settings on GitHub**, under Settings → Secrets and variables → Actions:
+   - Variables tab: `DOCKERHUB_USERNAME` = your Docker Hub user or organisation. Optionally add `DOCKERHUB_REPO` if the repository is not named `mongchiton`.
+   - Secrets tab: `DOCKERHUB_TOKEN` = the token.
+4. **Trigger a build.** The workflow runs in three cases:
+
+   | Trigger | Image tags |
+   | --- | --- |
+   | Push a version tag: `git tag v1.0.0 && git push origin v1.0.0` | `1.0.0`, `1.0`, `latest` |
+   | Push to `main` (changes to docs and `deploy/` alone are skipped) | `main`, `sha-<commit>` |
+   | Actions → docker-image → Run workflow | the branch name, `sha-<commit>` |
+
+5. **Point the cluster at the image.** In `kustomization.yaml`, set `newName: docker.io/<user>/mongchiton` and `newTag: 1.0.0`.
+6. **Let the cluster pull from the private repository.** Create the pull secret with a Docker Hub token that has Read-only scope:
+
+   ```bash
+   kubectl -n mongchiton create secret docker-registry registry-credentials \r
+     --docker-server=https://index.docker.io/v1/ --docker-username=<user> --docker-password=<read-only token>
+   ```
+
+How it behaves:
+
+- The first build takes about 10–20 minutes, mostly checking out and uploading the client.
+- Later builds reuse the layer cache, which is stored as the `buildcache` tag in the same Docker Hub repository. A code-only change then uploads only the last layers.
+- The workflow does not run the tests. Run `npm test` before tagging a release.
+- Pull requests never trigger it, so forks never see the token.
+- Prefer version tags in the cluster over `main`. A fixed tag makes the rollout and the rollback explicit.
+
+### On your own machine
+
+Run from the repository root:
 
 ```bash
 docker build -t registry.example.com/mongchiton:1.0.0 .
@@ -136,17 +175,107 @@ The JSON state lives at `server/storage/state.json` on your machine (`.local/sta
 
 ## 6. Optional: MySQL and Redis
 
-The JSON file is enough for a group of friends. For MySQL (authoritative, with revision checks) and Redis (sessions):
+The JSON file on the volume is enough for a group of friends. Switch to MySQL and Redis when you want a real database:
 
-1. Install MySQL 8 and Redis in the namespace, from Rancher Apps (Bitnami charts) or a managed service.
-2. Put `MYSQL_URL` and `REDIS_URL` in `mongchiton-secrets`.
-3. Create the tables once, and import the JSON state if you have one, from the running pod:
+- MySQL holds the characters and accounts. It becomes the authoritative store, with revision checks against stale writers, and you can back it up with `mysqldump`.
+- Redis holds the login sessions, so players stay logged in across a server restart.
+
+You can run both inside the cluster with the manifests in `deploy/k8s/data/` (6.1), or use a managed service or a Helm chart (6.2). Either way, the game server finds them through two secrets in `mongchiton-secrets`:
+
+```text
+MYSQL_URL=mysql://mongchiton:<MYSQL_PASSWORD>@mysql.mongchiton.svc:3306/mongchiton
+REDIS_URL=redis://:<REDIS_PASSWORD>@redis.mongchiton.svc:6379/0
+```
+
+Use hex passwords (`openssl rand -hex 24`). Any other character that is special in a URL (`@ : / ? # %`) must be percent-encoded.
+
+### 6.1 In the cluster, with the provided manifests
+
+| File | What it is |
+| --- | --- |
+| `data/secret.example.yaml` | Template for `mongchiton-db-secrets`: MySQL root and game passwords, Redis password. |
+| `data/mysql.yaml` | MySQL 8.4 StatefulSet with its own 5 Gi volume, a headless Service `mysql`, and the settings from `deploy/mysql/mongchiton.cnf` (utf8mb4, 64 MB packets). |
+| `data/redis.yaml` | Redis 7 Deployment and Service `redis`. It has a password, a 128 MB limit with `volatile-ttl`, and no persistence. Losing sessions only means logging in again. |
+| `data/networkpolicy.yaml` | Only the game pod and the migration Job may reach MySQL. Only the game pod may reach Redis. |
+| `data/migrate-job.yaml` | One-off Job: `npm run db:migrate`, and optionally the import of `state.json` from the game volume. |
+
+1. **Create the database secret.** Copy `deploy/k8s/data/secret.example.yaml` to `secret.yaml` in the same folder (git-ignored), put three generated passwords in it, then:
 
    ```bash
-   kubectl -n mongchiton exec deploy/mongchiton -- npm run db:migrate
-   kubectl -n mongchiton exec deploy/mongchiton -- npm run db:import   # only into an empty database
-   kubectl -n mongchiton rollout restart deploy/mongchiton
+   kubectl -n mongchiton apply -f deploy/k8s/data/secret.yaml
    ```
+
+   In Rancher: Storage → Secrets → Create → Opaque, named `mongchiton-db-secrets`, with the same three keys.
+
+2. **Start MySQL and Redis:**
+
+   ```bash
+   kubectl apply -k deploy/k8s/data
+   kubectl -n mongchiton rollout status statefulset/mysql   # the first start initialises the data, about 1 min
+   kubectl -n mongchiton rollout status deploy/redis
+   ```
+
+   In Rancher: Import YAML of `mysql.yaml`, `redis.yaml` and `networkpolicy.yaml` into the `mongchiton` namespace. If the cluster has no default StorageClass, uncomment `storageClassName` in `mysql.yaml` first.
+
+3. **Give the game server the URLs.** Add `MYSQL_URL` and `REDIS_URL` (format above) to `mongchiton-secrets`. Use the same passwords as in `mongchiton-db-secrets`. Do it by editing your `deploy/k8s/secret.yaml` and applying it again, or in Rancher → Storage → Secrets → `mongchiton-secrets` → Edit.
+
+4. **Create the tables.** Stop the game first, because the Job mounts the same ReadWriteOnce volume. Set the Job's `image` to the image and tag you deploy, then run it:
+
+   ```bash
+   kubectl -n mongchiton scale deploy/mongchiton --replicas=0
+   kubectl -n mongchiton apply -f deploy/k8s/data/migrate-job.yaml
+   kubectl -n mongchiton logs -f job/mongchiton-db-migrate     # "Applied 001_state.sql" ...
+   kubectl -n mongchiton delete job mongchiton-db-migrate
+   ```
+
+5. **Optional: import the characters from the JSON file.** This works only into an empty database.
+   1. Back up `state.json` first (section 7).
+   2. In `migrate-job.yaml`, set `IMPORT_STATE` to `"1"`.
+   3. Run the Job again, as in step 4. The log ends with `Imported roles: N`.
+   4. Set `IMPORT_STATE` back to `"0"`, so a later run cannot fail on a non-empty database.
+
+6. **Start the game again:**
+
+   ```bash
+   kubectl -n mongchiton scale deploy/mongchiton --replicas=1
+   kubectl -n mongchiton logs deploy/mongchiton | head     # no MySQL / Redis connection errors
+   ```
+
+   From now on the characters live in MySQL. The volume still keeps bug reports and the CDN miss log.
+
+Rerun the migration Job (step 4) after an update that adds a file to `server/migrations/`. Migrations that already ran are skipped.
+
+### 6.2 Managed service or Helm chart instead
+
+- **Managed MySQL / Redis** from a cloud provider, or a database server outside the cluster:
+  1. Create a database `mongchiton` (utf8mb4) and a user with `SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX` on it. `deploy/mysql/create-database.sql` has the exact statements.
+  2. Put the provider's host names in `MYSQL_URL` / `REDIS_URL`.
+  3. Run the migration Job as in steps 4–6 above.
+  4. Skip `deploy/k8s/data/` apart from `migrate-job.yaml`. The app's egress is not restricted, so the pod can reach outside hosts.
+- **Helm charts from Rancher Apps** (Apps → Charts) work too: a MySQL chart and a Redis chart, installed into the `mongchiton` namespace with authentication on.
+  - Use the Service names the charts create in the URLs.
+  - Check the chart's image source and licence before relying on it, because some vendors have moved their free images.
+  - Add your own NetworkPolicy, as in `data/networkpolicy.yaml`, with the charts' pod labels.
+
+### 6.3 Backups and restore
+
+- **MySQL dump.** Copy the dump off the cluster regularly:
+
+  ```bash
+  kubectl -n mongchiton exec statefulset/mysql -- \
+    sh -c 'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines mongchiton' \
+    > mongchiton-$(date +%F).sql
+  ```
+
+- **Restore.** Scale the game to 0, load the dump, then scale back to 1:
+
+  ```bash
+  kubectl -n mongchiton exec -i statefulset/mysql -- \
+    sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" mongchiton' < mongchiton-2026-12-06.sql
+  ```
+
+- **Volume snapshots.** With Longhorn, also schedule snapshots of the `data-mysql-0` volume.
+- **Redis** needs no backup.
 
 ## 7. Updates and backups
 
