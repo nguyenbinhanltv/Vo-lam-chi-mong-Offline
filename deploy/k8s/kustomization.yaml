@@ -9,9 +9,10 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+  - ingress-admin.yaml
   - networkpolicy.yaml
 # The image CI pushes to Docker Hub (.github/workflows/docker-image.yml); bump newTag per release.
 images:
   - name: mongchiton
     newName: docker.io/nguyenbinhanltv/vo-lam-chan-menh
-    newTag: "1.0.0"
+    newTag: "1.0.1"

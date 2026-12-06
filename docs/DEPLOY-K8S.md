@@ -11,6 +11,7 @@ This runs the game server as one pod on a Kubernetes cluster that Rancher manage
 | `deploy/k8s/configmap.yaml` | Non-secret settings (`CLIENT_BUILD`, `OFFLINE`, channels...). |
 | `deploy/k8s/secret.example.yaml` | Template for `ADMIN_TOKEN` and, optionally, `MYSQL_URL` / `REDIS_URL`. |
 | `deploy/k8s/deployment.yaml` | One replica, `Recreate`, probes on `/healthz`, volume mounted. |
+| `deploy/k8s/ingress-admin.yaml` | `/admin` and `/admin-api` on the same domain, behind HTTP basic auth (section 4). |
 | `deploy/k8s/service.yaml`, `ingress.yaml` | ClusterIP service and an ingress-nginx ingress with WebSocket timeouts. |
 | `deploy/k8s/networkpolicy.yaml` | Lets only the ingress controller reach port 3100 (the server trusts its `X-Real-IP`). |
 | `deploy/k8s/data/` | Optional MySQL 8.4 and Redis 7 in the same namespace, their NetworkPolicies and a migration Job (section 6). |
@@ -169,14 +170,51 @@ If it stays not ready, check the two things the HTTP-01 challenge needs:
 
 ## 4. Admin panel
 
-`/admin/` is refused for anyone outside the pod. Reach it through a port-forward, which arrives from loopback:
+The panel is served on your domain at `https://your-domain/admin/`, behind two locks:
+
+1. **HTTP basic auth** at the ingress (`ingress-admin.yaml`), with the user and password stored in the secret `mongchiton-admin-auth`.
+2. **`ADMIN_TOKEN`**, which you paste on the page.
+
+`configmap.yaml` sets `ADMIN_REMOTE: "1"`, so the server answers admin requests from outside the pod. Use it only with HTTPS (section 3) and the basic-auth ingress in place.
+
+1. **Create the basic-auth secret.** Pick a user name. Use the APR1-MD5 hash (`htpasswd` default, or `openssl passwd -apr1`): nginx's basic auth does not read bcrypt hashes on every build. Either tool works; `htpasswd` comes with `apache2-utils`:
+
+   ```bash
+   htpasswd -c auth admin                                   # asks for the password; or, without apache2-utils:
+   printf 'admin:%s\n' "$(openssl passwd -apr1)" > auth     # also asks for the password
+   kubectl -n mongchiton create secret generic mongchiton-admin-auth --from-file=auth
+   rm auth
+   ```
+
+   The key must be named `auth`. In Rancher: Storage → Secrets → Create → Opaque, name `mongchiton-admin-auth`, key `auth`, and as value the `user:hash` line from `htpasswd`.
+
+2. **Apply** with `kubectl apply -k deploy/k8s`, or import `ingress-admin.yaml` in Rancher with your domain in both places. Then restart the server so it reads `ADMIN_REMOTE`:
+
+   ```bash
+   kubectl -n mongchiton rollout restart deploy/mongchiton
+   ```
+
+3. **Check that the lock is on** before you use it:
+
+   ```bash
+   curl -sI https://your-domain/admin/ | head -1          # must be 401
+   curl -sI -u admin:'<password>' https://your-domain/admin/ | head -1   # 200
+   ```
+
+   If the first line is `200`, the basic-auth ingress is not in front: fix it before going further, or remove `ADMIN_REMOTE`.
+
+4. **Open** `https://your-domain/admin/`, enter the basic-auth user and password, then paste `ADMIN_TOKEN`.
+
+The page sends its token in the `X-VLCM-Admin-Token` header, so the browser's basic-auth `Authorization` header reaches nginx untouched. Scripts may still send `Authorization: Bearer <ADMIN_TOKEN>` when they bypass basic auth through a port-forward.
+
+To limit the panel to your own addresses as well, uncomment `whitelist-source-range` in `ingress-admin.yaml`.
+
+**Local only instead.** Remove `ADMIN_REMOTE` from the ConfigMap and `ingress-admin.yaml` from the kustomization. Then reach the panel through a port-forward, which arrives from loopback:
 
 ```bash
 kubectl -n mongchiton port-forward deploy/mongchiton 3100:3100
 # open http://localhost:3100/admin/ and paste ADMIN_TOKEN
 ```
-
-Do not set `ADMIN_REMOTE=1` on a public ingress.
 
 ## 5. Moving your local characters to the cluster
 

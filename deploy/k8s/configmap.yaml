@@ -11,5 +11,8 @@ data:
   MAX_CONNECTIONS: "500"
   CHANNELS: "8"
   SERVER_NO: "1"
+  # The admin panel answers clients outside the pod. Safe only behind ingress-admin.yaml (HTTPS + basic
+  # auth); ADMIN_TOKEN is still required. Remove it to go back to kubectl port-forward only.
+  ADMIN_REMOTE: "1"
   # MAINTENANCE: "1"
   # MAINTENANCE_IPS: "203.0.113.10"
