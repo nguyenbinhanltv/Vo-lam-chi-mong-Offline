@@ -126,7 +126,7 @@ Mọi script đều nằm trong `server/scripts/`. `migrate`, `import-state` và
 
 ## Trang admin
 
-`/admin/` là trình sửa nhân vật dành cho người vận hành (`server/src/admin/`, trang `server/public/admin.html`). Với bất kỳ nhân vật nào, nó có thể:
+`/admin/` là trình sửa nhân vật dành cho người vận hành (`server/src/admin/`; trang `server/public/admin.html` nạp các ES module trong `server/public/admin/js/*.js`, phục vụ ở `/admin/js/`, không có bước build và không có script inline). Với bất kỳ nhân vật nào, nó có thể:
 
 - đặt tên, cấp (điểm tiềm năng được tính lại: 10 điểm ở cấp 1, mỗi cấp thêm 5), kinh nghiệm, điểm tiềm năng chưa dùng, Đồng, TPoint, TPoint bị khoá, Chân khí và số trang túi; hoàn lại toàn bộ điểm đã cộng;
 - thêm vật phẩm vào túi hoặc mặc trang bị trực tiếp (món đang mặc chuyển vào túi), xoá vật phẩm hoặc một phần của chồng; mặc liền cả bộ Chí Tôn 14 ô cho nhân vật, hoặc tháo toàn bộ trang bị đang mặc vào túi. Bảng chọn liệt kê toàn bộ danh mục vật phẩm của server, lọc theo trang bị nhân vật, trang bị thú cưỡi, nguyên liệu nâng cấp hoặc tất cả phần còn lại;
@@ -150,9 +150,28 @@ Trang admin chưa có thao tác nào cho Binh khí và Chiến hồn. Hai hệ n
 - **Binh khí** (`gameplay/weapon.cjs`: Ám khí, Cung và mũi tên, Ống Tiêu) đã chạy: luyện, nâng cấp, học tiễn thuật, lắp tên. Hệ này dựa trên dữ liệu gốc trong `resolved-data/client-data/weapon.json`. Có thể thêm thao tác admin cho hệ này.
 - **Chiến hồn** (`gameplay/chien-hon.cjs`) mới chỉ hiện giao diện: túi, ô khảm và cửa hàng phát lại đúng dữ liệu đã ghi từ bản gốc. Chưa có viên hồn nào vì thiếu bảng chỉ số hồn theo phẩm chất và cấp, nên mọi thao tác chỉ trả về thông báo. Thêm nút admin lúc này cũng vô ích.
 
-Các thay đổi chạy ngay trong game server, trên chính nhân vật đang sống, được lưu lại tức thì và ghi vào log dưới dạng `[admin] <ip> <action> role=<id> ...`. Nếu người chơi đang **online, mọi thay đổi vào thẳng game, không phải đăng nhập lại**: `refresh()` trong `app.cjs` gửi lại toàn bộ gói trạng thái mà client đang giữ — chỉ số, túi đồ, trang bị, kỹ năng (211/1212), kiểu đầu (1211), kinh mạch, thú cưỡi, nhiệm vụ, bang hội, Ấn Lăng Ba, ngoại hình (116) và trạng thái của mười hệ đọc từ client — bằng đúng các hàm đẩy trạng thái mà từng hệ vẫn dùng khi chính người chơi thay đổi thứ đó. Ngoại lệ duy nhất là **đổi tên**: client lưu sẵn tên nhân vật của mình và của người khác trong bộ nhớ, nên thao tác đó vẫn đưa người chơi ra (mã đóng 4000) để vào lại.
+Các thay đổi chạy ngay trong game server, trên chính nhân vật đang sống, được lưu lại tức thì và ghi vào log dưới dạng `[admin] <ip> <người làm> <action> role=<id> ...`. Nếu người chơi đang **online, mọi thay đổi vào thẳng game, không phải đăng nhập lại**: `refresh()` trong `app.cjs` gửi lại toàn bộ gói trạng thái mà client đang giữ — chỉ số, túi đồ, trang bị, kỹ năng (211/1212), kiểu đầu (1211), kinh mạch, thú cưỡi, nhiệm vụ, bang hội, Ấn Lăng Ba, ngoại hình (116) và trạng thái của mười hệ đọc từ client — bằng đúng các hàm đẩy trạng thái mà từng hệ vẫn dùng khi chính người chơi thay đổi thứ đó. Ngoại lệ duy nhất là **đổi tên**: client lưu sẵn tên nhân vật của mình và của người khác trong bộ nhớ, nên thao tác đó vẫn đưa người chơi ra (mã đóng 4000) để vào lại.
 
-**Truy cập.** Trang admin bị tắt nếu không đặt `ADMIN_TOKEN` (từ 16 ký tự trở lên) hoặc `ADMIN_LOCAL=1`. Nó chỉ trả lời client ở loopback, vì site chạy HTTP thuần và nếu không thì token sẽ đi qua mạng dưới dạng rõ; nginx cũng chặn `/admin` và `/admin-api` từ bên ngoài. Mọi request API đều phải mang header `X-VLCM-Admin: 1` — header mà một trang ở site khác không thể tự thêm vào (CSRF). Mười lần sai token từ cùng một IP sẽ khoá IP đó 15 phút.
+**Các trang.** Thanh trên cùng có bốn mục. Địa chỉ trang giữ trạng thái đang xem (`#/overview`, `#/roles?q=…&sort=…&page=…`, `#/roles/<id>/<tab>`, `#/reports?kind=…`, `#/audit?action=…`), nên tải lại hoặc gửi đường dẫn vẫn mở đúng chỗ.
+
+- **Tổng quan:** số nhân vật online, số kết nối WebSocket, tổng nhân vật, đỉnh online, số báo lỗi, số thao tác admin trong 24 giờ, và các số liệu máy chủ. Các số liệu máy chủ chính là body của `/healthz`: `GET /admin-api/overview` gọi cùng hàm `healthz()` trong `app.cjs`. Biểu đồ online lấy mẫu mỗi 10 giây và giữ 24 giờ trong bộ nhớ (khởi động lại thì mất). Trang tự làm mới mỗi 10 giây khi tab đang mở.
+- **Nhân vật:** bảng phân trang phía server (`GET /admin-api/roles?q&online=1|0&vip=1&sort&dir&page&size`; `ids=1` trả về mọi ID khớp bộ lọc). Tìm kiếm không phân biệt hoa thường và dấu: gõ "doan du" ra "Đoàn Dự". Bấm tiêu đề cột để sắp xếp. Nút "Cột" chọn cột hiển thị; "Lưu bộ lọc" đặt tên cho bộ lọc hiện tại. Cả hai, cùng bộ lọc dùng lần cuối, nằm trong `localStorage` của trình duyệt. Trong túi đồ, món không có trong catalog hoặc có số lượng ≤ 0 được đánh dấu (`bagIssues` trong chi tiết nhân vật).
+- **Báo lỗi:** báo lỗi người chơi gửi từ game (`BUG_REPORT_FILE`), lọc được theo loại và theo chữ.
+- **Nhật ký:** mọi thao tác ghi của admin (sửa, tạo, xoá nhân vật, hoàn tác), kể cả lần bị từ chối (lỗi dữ liệu hoặc 403 vì thiếu quyền trên một nhân vật), được ghi vào `ADMIN_AUDIT_FILE`. Mặc định file là `admin-audit.jsonl`, nằm cạnh `STATE_FILE`, tức là trên volume lưu trữ. Mỗi dòng có `id`, thời gian, người làm (tên mã), IP, thao tác, nhân vật, kết quả, body (mật khẩu được che) và các trường đã đổi (`trước → sau`). API đọc: `GET /admin-api/audit?action&ok=1|0&q&role&size&offset`.
+
+**Thao tác hàng loạt.** Đánh dấu các dòng trong bảng nhân vật (hoặc "Chọn cả N nhân vật khớp bộ lọc"), bấm "Thao tác hàng loạt…", chọn thao tác (thêm vật phẩm, đặt cấp, đặt Đồng/TPoint, gói nguyên liệu, gia hạn Ấn Lăng Ba, trao danh hiệu, đưa ra khỏi game), xem trước danh sách rồi chạy. Kết quả hiện theo từng dòng. API: `POST /admin-api/bulk { action, ids, body, dryRun? }`, tối đa 500 nhân vật một lần. `action` là bất kỳ thao tác nào trong `ACTIONS`, cộng `kick` và `teleport`; không đổi tên hàng loạt, không xoá, không đụng mật khẩu hay khoá tài khoản. Mỗi nhân vật chạy riêng và có bản ghi nhật ký riêng; một dòng bị từ chối không chặn các dòng khác; state được flush một lần ở cuối.
+
+**Hoàn tác.** Với các thao tác an toàn — `basic` (cấp, EXP, điểm, Đồng, TPoint, chân khí, số trang túi; trừ đổi tên), `item-add` và `item-remove` — bản ghi nhật ký giữ đúng giá trị trước/sau của từng trường và từng ô túi đã chạm (`revert`). Trong 10 phút, nút "Hoàn tác" (trên thông báo sau khi sửa, và trên dòng nhật ký) đặt lại giá trị cũ, nhưng chỉ khi nhân vật vẫn còn đúng giá trị sau: nếu người chơi hay admin khác đã đổi chỗ đó thì máy chủ từ chối chứ không ghi đè. Mỗi bản ghi chỉ hoàn tác được một lần. API: `POST /admin-api/audit/<id>/undo`. Khi `ADMIN_AUDIT_FILE` là chuỗi rỗng thì không có nhật ký nên cũng không có hoàn tác.
+
+**Gói test tính năng.** Trên trang nhân vật, thẻ "Chuẩn bị test tính năng" có một nút cho mỗi gói: Công pháp, Binh khí, Rèn trang bị, Kinh mạch, Thú cưỡi, Lập bang hội. Mỗi gói nâng cấp nhân vật lên mức cấp mà tính năng cần (không bao giờ hạ cấp), nới túi nếu thiếu chỗ và thêm một chồng của mọi vật phẩm mà module máy chủ của tính năng đó tiêu hao (id lấy thẳng từ module, không liệt kê tay). Một số gói còn mặc bộ trang bị, làm đầy chân khí, thêm một thú cưỡi hoặc đặt Đồng. Tính năng cần nhiệm vụ đã được mở sẵn cho mọi nhân vật nên gói không đụng tới. Không có bước "tới NPC", vì không có dữ liệu nào gắn tính năng với NPC; dùng "Dịch chuyển" để tới bản đồ. Đây là thao tác `test-preset` (`{ preset }`), cũng có trong thao tác hàng loạt và được ghi nhật ký như mọi thao tác sửa khác.
+
+**Xuất dữ liệu.** Nút "Xuất…" có ở bảng nhân vật (theo bộ lọc hiện tại, mọi trang) và ở nhật ký. API: `GET /admin-api/export?kind=roles|audit&format=csv|json&sep=,|;` cùng các tham số lọc của danh sách. CSV có BOM UTF-8 và xuống dòng CRLF nên Excel giữ đúng tiếng Việt. Chọn dấu `;` nếu Excel dùng cài đặt vùng tiếng Việt (dấu phân cách danh sách là `;`). Ô văn bản bắt đầu bằng `= + - @` được thêm dấu `'` để Excel không chạy nó như công thức, vì tên nhân vật là dữ liệu người chơi nhập.
+
+**Tìm nhanh.** `Ctrl+K` (hoặc `⌘K`, hoặc nút "Tìm nhanh") mở hộp tìm: gõ tên, tài khoản hoặc ID rồi Enter để mở nhân vật, hoặc chuyển trang. Dùng mũi tên lên/xuống để chọn.
+
+**Điện thoại và bàn phím.** Ở bề rộng ≤ 640 px, các bảng chuyển thành thẻ (mỗi ô là một dòng "nhãn: giá trị"). Mọi thao tác dùng được bằng bàn phím: tên nhân vật là liên kết, các tab chuyển bằng phím mũi tên, tiêu đề cột là nút, có liên kết "Bỏ qua tới nội dung" và viền focus rõ. Màu chữ đạt tương phản AA.
+
+**Truy cập.** Trang admin bị tắt nếu không đặt `ADMIN_TOKEN` (từ 16 ký tự trở lên), `ADMIN_TOKENS` hoặc `ADMIN_LOCAL=1`. Nó chỉ trả lời client ở loopback, vì site chạy HTTP thuần và nếu không thì token sẽ đi qua mạng dưới dạng rõ; nginx cũng chặn `/admin` và `/admin-api` từ bên ngoài. Mọi request API đều phải mang header `X-VLCM-Admin: 1` — header mà một trang ở site khác không thể tự thêm vào (CSRF). Mười lần sai token từ cùng một IP sẽ khoá IP đó 15 phút.
 
 - **Chạy trên máy (`run.sh` / `run.bat`):** hai script này đặt `ADMIN_LOCAL=1`, nên `http://localhost:3100/admin/` mở được mà không cần token. Ở chế độ này, `Host` của request còn phải là `localhost`, `127.0.0.1` hoặc `[::1]`, điều này chặn các trang tấn công kiểu DNS rebinding. `ADMIN_LOCAL` bị bỏ qua khi có `ADMIN_REMOTE=1`; đừng bao giờ đặt nó trên server dùng chung.
 - **Production:** `setup-stack.sh` thêm một `ADMIN_TOKEN` sinh tự động vào `/etc/mongchiton.env` (restart service sau lần chạy đầu). Đọc nó bằng `sudo grep ADMIN_TOKEN /etc/mongchiton.env`, mở một SSH tunnel rồi truy cập từ máy mình:
@@ -160,6 +179,16 @@ Các thay đổi chạy ngay trong game server, trên chính nhân vật đang s
   ```bash
   ssh -L 3100:127.0.0.1:3100 <user>@<server>   # rồi mở http://localhost:3100/admin/
   ```
+
+**Vai trò.** `ADMIN_TOKENS` khai báo nhiều mã, mỗi mã có tên và vai trò, cách nhau bằng dấu phẩy: `ADMIN_TOKENS=an:admin:<mã>,hotro:support:<mã>`. Tên gồm chữ, số, `. _ -` (tối đa 32 ký tự); mã từ 16 ký tự. Mục sai cú pháp bị bỏ qua và báo trong log. `ADMIN_TOKEN` một mình tương đương mã tên `admin` với vai trò `admin`; `ADMIN_LOCAL=1` cũng là `admin`. Máy chủ kiểm tra quyền ở từng route và trả 403 khi thiếu quyền:
+
+| Vai trò | Nhãn | Được làm |
+|---|---|---|
+| `admin` | Quản trị | mọi thứ |
+| `gm` | Điều hành | xem, xuất dữ liệu, sửa nhân vật, hàng loạt, hoàn tác; không đặt mật khẩu, khoá tài khoản, tạo hay xoá nhân vật |
+| `support` | Hỗ trợ | xem (danh sách, chi tiết, tổng quan, báo lỗi, nhật ký), dịch chuyển và đưa người chơi ra khỏi game |
+
+Tên mã được ghi vào cột "người làm" của nhật ký và hiện ở góc trên của trang.
 
 `ADMIN_REMOTE=1` bỏ luật chỉ-cho-loopback. Chỉ dùng khi đã có HTTPS phía trước, tốt nhất kèm basic auth ở reverse proxy. Trang admin gửi token qua header `X-VLCM-Admin-Token`, nên không đụng tới header `Authorization` của basic auth. Script vẫn có thể gửi `Authorization: Bearer`. Cấu hình mẫu cho Kubernetes: `deploy/k8s/ingress-admin.yaml`, xem [`DEPLOY-K8S.md`](DEPLOY-K8S.md) mục 4.
 
@@ -239,6 +268,14 @@ Tắt game server và sao lưu file state trước khi nạp.
 - **Repo GitHub này công khai.** `server/config/resources.json` (khoá tài nguyên của client) được commit vì server cần nó. `server/storage/` không còn được track từ 2026-12-04, nhưng các bản lưu cũ vẫn còn trong lịch sử git.
 
 ## Changelog
+
+**2026-12-06: trang admin — tổng quan, vai trò, hàng loạt, hoàn tác, xuất dữ liệu**
+- Trang Tổng quan: KPI và biểu đồ online, số liệu máy chủ lấy đúng body của `/healthz`, tự làm mới mỗi 10 giây.
+- `ADMIN_TOKENS` (nhiều mã có tên, vai trò `admin`/`gm`/`support`), kiểm tra quyền phía máy chủ ở từng route (403); nhật ký ghi tên người làm, kể cả lần bị từ chối vì thiếu quyền.
+- Thao tác hàng loạt trên nhân vật đã chọn (xem trước, chạy, kết quả từng dòng, mỗi nhân vật một bản ghi nhật ký); hoàn tác trong 10 phút cho cấp/tiền/thêm/xoá vật phẩm; xuất CSV (BOM UTF-8 cho Excel) và JSON.
+- Gói test tính năng (`test-preset`): một nút đưa nhân vật lên cấp tính năng cần và thêm đủ vật phẩm tính năng đó tiêu hao.
+- `Ctrl+K` tìm nhanh, trạng thái trang nằm trong URL, bộ lọc đã lưu và chọn cột trong `localStorage`, tìm kiếm không dấu.
+- Trang tách thành ES module ở `/admin/js/*.js`, không còn script inline (CSP `script-src 'self'`); bảng thành thẻ trên điện thoại, dùng được bằng bàn phím, màu chữ đạt AA.
 
 **2026-12-06: bản client `c4e0fb041d42`, Kubernetes, cấu trúc repo, logo**
 - **Bản client mới `c4e0fb041d42`** (`CLIENT_BUILD`, `server/src/build.cjs`): mirror đầy đủ cả hai bản trong `client/` (~1,7 GB, `fetch-assets --verify` 0 file thiếu). Các vòng 90–115 của [`FEATURE-BACKLOG.md`](FEATURE-BACKLOG.md) đã làm: nút Sự kiện, Tiềm năng, Gói Đặc Quyền Ví, Tỷ Võ Liên Mạng, rèn Thần Khí, Tinh Linh, Ảo hoá chiêu, chống macro, hồi chiêu buff, Ủy thác phó bản, PK mục tiêu, báo cáo Tử trận, đồng hồ hồi sinh, cửa hàng điểm Chiến Hồn, Công bố tỷ lệ, tuỳ chọn bắt cặp đấu trường; các bảng Hoàng Đạo, Bàn Quay, Vương Gia mở trống. Đã đóng (thiếu bảng dữ liệu gốc): họ Công pháp mới, 12 Con Giáp, Tiệm Đổi Bảo. Còn chờ ghi gói từ bản gốc (cần thao tác tốn tiền): S899, S1305, C1163/C1164. Chi tiết giao thức: [`BUILD-c4e0fb041d42.md`](BUILD-c4e0fb041d42.md).

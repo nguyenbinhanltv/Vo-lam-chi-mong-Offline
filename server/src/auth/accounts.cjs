@@ -59,8 +59,8 @@ class JsonAccounts {
 class MysqlAccounts {
   constructor(pool) { this.pool = pool; }
   async get(name) {
-    const [rows] = await this.pool.execute('SELECT name, password_hash, locked_at FROM accounts WHERE name = ?', [name]);
-    return rows[0] && { name: rows[0].name, passwordHash: rows[0].password_hash, lockedAt: rows[0].locked_at };
+    const [rows] = await this.pool.execute('SELECT name, password_hash, locked_at, last_login_at FROM accounts WHERE name = ?', [name]);
+    return rows[0] && { name: rows[0].name, passwordHash: rows[0].password_hash, lockedAt: rows[0].locked_at, lastLoginAt: rows[0].last_login_at };
   }
   async create({ name, passwordHash, createdIp }) {
     try {
