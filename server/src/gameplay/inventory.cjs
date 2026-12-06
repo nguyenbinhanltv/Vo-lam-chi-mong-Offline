@@ -428,7 +428,12 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     }
     if(id===264) {
       const worn=slots.filter(it=>it.slot<100);
-      const bag=slots.filter(it=>it.slot>=100).sort((a,b)=>a.id-b.id||a.slot-b.slot);
+      // Sort (LOCAL order): by item id, but an id the catalog lacks goes last. The client gets no
+      // definition for it (C1663 has nothing to answer), so it counts the slot yet draws it empty; in
+      // the middle of the bag that showed as holes in a "30/30" page. A stack whose count is not a
+      // positive number is left out for the same reason (counted, never drawn).
+      const bag=slots.filter(it=>it.slot>=100&&Number.isFinite(it.count)&&it.count>0)
+        .sort((a,b)=>(defById.has(a.id)?0:1)-(defById.has(b.id)?0:1)||a.id-b.id||a.slot-b.slot);
       const merged=[];
       for(const it of bag) { let left=it.count;const limit=defById.get(it.id)?.stack||99; for(const old of merged) if(old.id===it.id && old.count<limit) { const n=Math.min(limit-old.count,left);old.count+=n;left-=n; } if(left) merged.push({...it,count:left}); }
       inv.slots=[...worn,...merged.map((it,i)=>({...it,slot:100+i}))];

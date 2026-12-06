@@ -1,6 +1,14 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {Writer}=require('../src/network/codec.cjs');
+test('sort keeps drawable items together and drops empty stacks',()=>{
+ const packets=[],ws={role:{combat:{hp:100,mp:50}}};
+ const inv=require('../src/gameplay/inventory.cjs')({send:(_,id,fn)=>{const w=new Writer();fn(w);packets.push({id,b:w.bytes()});},save:()=>{},stats:()=>({hp:1000,mp:500}),mana:()=>ws.role.combat.mp,self:()=>{},sheet:()=>{}});
+ inv.login(ws);
+ ws.role.inventory.slots=[{slot:100,id:999999901,count:1},{slot:103,id:1017,count:0},{slot:105,id:900002,count:5},{slot:107,id:900001,count:-3},{slot:110,id:900001,count:7}];
+ inv.handle(ws,264,Buffer.alloc(0));
+ assert.deepEqual(ws.role.inventory.slots.map(it=>[it.slot,it.id,it.count]),[[100,900001,7],[101,900002,5],[102,999999901,1]]);
+});
 test('inventory conserves stacks, validates use and survives serialization',()=>{
  const packets=[],ws={role:{combat:{hp:100,mp:50}}};let saves=0;
  const inv=require('../src/gameplay/inventory.cjs')({send:(_,id,fn)=>{const w=new Writer();fn(w);packets.push({id,b:w.bytes()});},save:()=>saves++,stats:()=>({hp:1000,mp:500}),mana:()=>ws.role.combat.mp,self:()=>{},sheet:()=>{}});
