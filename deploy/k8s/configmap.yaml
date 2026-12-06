@@ -6,7 +6,7 @@ metadata:
   name: mongchiton-config
 data:
   # 7c1bebf98598 (default mirror) or c4e0fb041d42 (the newer client build, baked into the image too).
-  CLIENT_BUILD: "c4e0fb041d42"
+  CLIENT_BUILD: "7c1bebf98598"
   OFFLINE: "1"
   MAX_CONNECTIONS: "500"
   CHANNELS: "8"
