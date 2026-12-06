@@ -57,24 +57,23 @@ They never become arena bots. Delete them from the save (or set `enabled:false`)
 ### Not covered
 
 - **Trận pháp** (team formations): the client allows them only for a team leader ("Chỉ đội
-  trưởng mới có quyền mở hoặc thay đổi trận pháp"). The server has no formation system yet.
+  trưởng mới có quyền mở hoặc thay đổi trận pháp"). `formation.cjs` serves the panel and a
+  formation already on the role, but nothing teaches one yet, so there is nothing to adapt for solo.
 - **Team EXP bonus**: there is no team EXP sharing to fall back from.
 - **Bang chiến / Công Thành**: not implemented. Only the DV Thành Chiến field exists.
-- **Tàng Kinh Các** and other scheduled group events with no server module.
+- Scheduled group events with no server module. (Tàng Kinh Các is now a 10-floor dungeon in
+  `instances.json`, playable alone like the other dungeons.)
 - **Hoa Sơn kill income** needs opponents. Bots are only in the arena.
 - Open hours still apply. Liên Đấu: 01:00–02:00, 09:00–12:00, 14:00–17:00, 22:30–23:30. Hoa Sơn
   follows its captured schedule. Being alone does not move them.
 
-### Pre-existing issues found on the way (not changed)
+### Issues found on the way (since fixed)
 
-- `/api/role/create` (`app.cjs`) does not pass `sex` to `createRole`, so every player-made
-  character is sex 0. Because of this the stand-in partner is always the sex-1 one, and two
-  player characters can only reach Cầu hôn through the friend-list name menu.
-- PvP protects players below level 30 (`pvp.cjs`), but the arena admits players from level 20.
-  Two humans of level 20–29 can't hurt each other there. Bots are unaffected, since their damage
-  doesn't go through the PvP gate.
-- There is no item catalog row for **Bang Chủ Lệnh** (1209), so it can't be granted or dropped
-  locally. A guild can only be founded if the item is already in the bag.
+All three were fixed after this note was written:
+
+- `/api/role/create` (`app.cjs`) now passes `sex` to `createRole`, so player characters keep the chosen sex.
+- Arena matches and duels clear the under-level-30 PvP protection (`pvp.cjs`), so level 20–29 players can fight in the arena.
+- **Bang Chủ Lệnh** (1209) is a local catalog item (`localDefs` in `inventory.cjs`) sold at the general store, so a guild can be founded.
 
 ## Client patches
 
