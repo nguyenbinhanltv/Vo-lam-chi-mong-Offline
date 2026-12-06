@@ -10,3 +10,10 @@ deploy
 .env
 .env.*
 !.env.example
+.claude
+.gitattributes
+run.sh
+run.bat
+run.ps1
+README.md
+CLAUDE.md

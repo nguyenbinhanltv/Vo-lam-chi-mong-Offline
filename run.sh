@@ -6,7 +6,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP="$ROOT/mongchiton-runtime"
+APP="$ROOT"
 RUNTIME="$ROOT/.runtime"
 DATA="$ROOT/.local"
 NODE_MAJOR="${NODE_MAJOR:-24}"

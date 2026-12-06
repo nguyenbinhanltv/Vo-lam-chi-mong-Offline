@@ -1,11 +1,11 @@
 ---
 name: add-gameplay-module
-description: Add or extend a server-side gameplay subsystem in the Mộng Chí Tôn runtime (mongchiton-runtime/server) — a new panel's backend, new inbound/outbound packets, or new role state. Use when implementing a feature decoded from the client, wiring a module into gameplay.cjs, or touching packet sizes in codec.cjs validate().
+description: Add or extend a server-side gameplay subsystem in the Mộng Chí Tôn runtime (server) — a new panel's backend, new inbound/outbound packets, or new role state. Use when implementing a feature decoded from the client, wiring a module into gameplay.cjs, or touching packet sizes in codec.cjs validate().
 ---
 
 # Add a gameplay module
 
-All paths are relative to `mongchiton-runtime/`. CommonJS (`.cjs`), no build, no linter.
+All paths are relative to the repository root. CommonJS (`.cjs`), no build, no linter.
 Read `CLAUDE.md` first if you have not this session; this skill is the procedure, CLAUDE.md is the rules.
 
 ## 0. Evidence before code
@@ -69,7 +69,7 @@ Use the `protocol-spawn-test` skill:
 - a **pure** test calling the factory with a stub `send` (always), and
 - a **spawn** test over the real wire if the packet path or login push matters.
 
-Run `npm test` from `mongchiton-runtime/`; it must be fully green before you finish.
+Run `npm test` from the repository root; it must be fully green before you finish.
 
 ## 5. Document
 Write `docs/PROTOCOL-<FEATURE>.md` in **English** with: where it lives in the client (chunks,

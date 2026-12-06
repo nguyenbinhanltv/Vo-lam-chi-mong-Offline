@@ -13,7 +13,7 @@ Wants=network-online.target mysql.service redis-server.service
 
 [Service]
 Type=simple
-WorkingDirectory=/root/vlcm/mongchiton-runtime
+WorkingDirectory=/root/vlcm
 ExecStart=/usr/bin/node server/index.cjs
 # Optional overrides (PORT, STATE_FILE, MYSQL_URL, REDIS_URL, ...). See .env.example.
 EnvironmentFile=-/etc/mongchiton.env
@@ -31,8 +31,8 @@ PrivateTmp=yes
 PrivateDevices=yes
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/root/vlcm/mongchiton-runtime/server/storage
-ReadWritePaths=/root/vlcm/mongchiton-runtime/client/cdn-mct.tepaylink.vn/h5
+ReadWritePaths=/root/vlcm/server/storage
+ReadWritePaths=/root/vlcm/client/cdn-mct.tepaylink.vn/h5
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes

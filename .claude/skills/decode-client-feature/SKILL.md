@@ -1,11 +1,11 @@
 ---
 name: decode-client-feature
-description: Reverse-engineer a feature of the obfuscated Mộng Chí Tôn H5 client (mongchiton-runtime/client) to get its packet ids, directions, body layouts, field names and data tables before writing server code. Use when a panel/system needs a backend, when a packet id or body layout is unknown or disputed, or when asked "what does the client send/expect for X".
+description: Reverse-engineer a feature of the obfuscated Mộng Chí Tôn H5 client (client) to get its packet ids, directions, body layouts, field names and data tables before writing server code. Use when a panel/system needs a backend, when a packet id or body layout is unknown or disputed, or when asked "what does the client send/expect for X".
 ---
 
 # Decode a client feature
 
-Paths are relative to `mongchiton-runtime/`. The client is never edited — only read.
+Paths are relative to the repository root. The client is never edited — only read.
 Mirrored build: `client/cdn-mct.tepaylink.vn/h5/v/7c1bebf98598/src/` (call it `$SRC`).
 Background: `docs/CLIENT-CHUNKS.md`. Fidelity rule: ids, field order and sizes come from the client,
 never from guesses or from another game's protocol.

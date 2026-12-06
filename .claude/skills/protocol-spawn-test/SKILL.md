@@ -1,11 +1,11 @@
 ---
 name: protocol-spawn-test
-description: Write node:test tests for the Mộng Chí Tôn server (mongchiton-runtime/server/tests) — pure tests that call a gameplay module factory with a stub send, and black-box spawn tests that start server/index.cjs and speak the binary WebSocket protocol. Use when adding or changing a gameplay module, a packet handler, login pushes, or when reproducing a protocol bug.
+description: Write node:test tests for the Mộng Chí Tôn server (server/tests) — pure tests that call a gameplay module factory with a stub send, and black-box spawn tests that start server/index.cjs and speak the binary WebSocket protocol. Use when adding or changing a gameplay module, a packet handler, login pushes, or when reproducing a protocol bug.
 ---
 
 # Protocol tests
 
-Paths are relative to `mongchiton-runtime/`. Framework: `node:test` + `node:assert/strict`, no extra deps
+Paths are relative to the repository root. Framework: `node:test` + `node:assert/strict`, no extra deps
 (`ws` is already a dependency). Files: `server/tests/<name>.test.cjs` (run by `npm test`) or
 `*.integration.cjs` (MySQL/Redis only, never run by `npm test`).
 
