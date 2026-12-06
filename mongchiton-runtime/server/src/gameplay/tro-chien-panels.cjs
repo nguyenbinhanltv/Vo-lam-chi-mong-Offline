@@ -13,8 +13,11 @@
 // Only the views are served: starting these modes is not implemented (most need the Premium package on the
 // original, and the client keeps their start buttons locked on the free package).
 // Sourced: the lists, names, times, limits and flag words, as recorded. LOCAL: the progress values (enter
-// counts, scores, kills, Thu Lộc source states) are 0 / not done; Vận tiêu only says whether the role has a
-// guild. The recorded Sát Trận top list held other players'
+// counts, scores, kills, Thu Lộc source states) are 0 / not done. Vận tiêu (S50622: u8 enabled, u8 can use,
+// str hint, i16 times left, i32 deposit, i32 cống hiến needed, i32 cống hiến now, i32 picked cart, i32 picked
+// scene, i32 picked reward, u8 n x (i32 cart, str name, u8 learnt, i32 hp, i32 speed, u8 m x (i32 scene, str
+// map, i16 level), u8 k x (i32 item, str name, i16 count)), Status): a role without a guild gets the recorded
+// reply; a guild member gets van-tieu.cjs's carts (LOCAL) and the picks saved in C50625 section 0x03. The recorded Sát Trận top list held other players'
 // names and is replaced by an empty one.
 const PHO_BAN = [ // id, map, name, level, max a day, open today ('' = every day), days, order
   [1, 20032, 'Liên Trảm', 15, 2, 'Mỗi ngày'], [2, 20038, 'Thiên Quan', 20, 2, 'Mỗi ngày'],
@@ -42,7 +45,7 @@ const NHIEM_VU = { flags: 0x40000018, tasks: [[3002, 'Nhiệm Vụ Ngày', 20, 2
 const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const openToday = (days, t) => days === 'Mỗi ngày' || days.split(', ').includes(WEEKDAY[new Date(t).getDay()]);
 
-module.exports = function troChienPanels({ send, writeStatus, currentStatus, inGuild = () => false, now = Date.now }) {
+module.exports = function troChienPanels({ send, writeStatus, currentStatus, inGuild = () => false, escort = null, saved = () => null, now = Date.now }) {
   const status = (w, ws) => writeStatus(w, currentStatus(ws));
   const writers = {
     50611: [50612, (w, ws) => {
@@ -53,8 +56,18 @@ module.exports = function troChienPanels({ send, writeStatus, currentStatus, inG
       w.u8(0).u8(1).str('Sơ').u16(0);
     }],
     50621: [50622, (w, ws) => {
-      const guild = inGuild(ws.role);
-      w.u8(1).u8(0).str(guild ? 'Vận tiêu chưa mở.' : 'Cần gia nhập bang hội').i16(2).i32(18000).i32(0).i32(0).i32(0).i32(0).i32(0).u8(0);
+      const v = escort ? escort.info(ws) : { guild: inGuild(ws.role), canUse: false, timesLeft: 2, copperCost: 18000, gong: 0, carts: [] };
+      const hex = saved(ws.role), pick = hex && hex.length === 24 ? Buffer.from(hex, 'hex') : null;
+      const [cart, scene, item] = pick ? [pick.readInt32BE(0), pick.readInt32BE(4), pick.readInt32BE(8)] : [0, 0, 0];
+      const hint = !v.guild ? 'Cần gia nhập bang hội' : v.canUse ? '' : 'Cần cấp 30'; // the first: recorded
+      const cost = v.carts.find(c => c.id === cart)?.deposit || v.copperCost;
+      w.u8(1).u8(v.canUse ? 1 : 0).str(hint).i16(v.timesLeft).i32(cost).i32(0).i32(v.gong).i32(cart).i32(scene).i32(item).u8(v.carts.length);
+      for (const c of v.carts) {
+        w.i32(c.id).str(c.name).u8(c.learn ? 1 : 0).i32(c.hp).i32(c.speed).u8(c.dests.length);
+        for (const d of c.dests) w.i32(d.scene).str(d.name).i16(d.level);
+        w.u8(c.rewards.length);
+        for (const x of c.rewards) w.i32(x.id).str(x.name).i16(x.count);
+      }
       status(w, ws);
     }],
     50639: [50640, (w, ws) => {

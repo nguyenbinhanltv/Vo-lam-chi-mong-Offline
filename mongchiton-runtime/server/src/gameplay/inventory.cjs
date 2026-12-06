@@ -1,4 +1,5 @@
 // Wire layout follows the original client ItemStore (chunk-LTSCT4IL).
+const { isLive } = require('../build.cjs');
 const MAX_PAGES = 10;
 const originalMall = require('../../../resolved-data/original-mall.json');
 const gear = [
@@ -24,6 +25,10 @@ const localDefs = [...gear,...vipGear,
   { id: 1209, name: 'Bang Chủ Lệnh', icon: 3890, iconBig: 3894, kind: 1, stack: 99, flags: 11, drugType: 0, value: 0, buyPrice: 100000, salePrice: 0 },
   // Bùa May Mắn (luckycard.cjs): the client's 属性打造卡 forging card. Its name is the client's own
   // (luckycard.json #属性打造卡); the id, icon and the general-store price are local (no captured record).
+  // Túi Như Ý (card-board.cjs): the goods item the tuinhuy card board opens with (client default id 9256,
+  // chunk-J6NVVHPN). No captured record: the name comes from Đá Huyền Hoàng's text ("mở được Túi Như Ý");
+  // icon, stack and the general-store price are local.
+  { id: 9256, name: 'Túi Như Ý', icon: 4003, kind: 1, stack: 99, drugType: 0, value: 0, buyPrice: 50000, salePrice: 0 },
   { id: 900031, name: 'Bùa May Mắn', icon: 4003, kind: 1, stack: 99, drugType: 0, value: 0, buyPrice: 200000, salePrice: 0 },
 ];
 const originalIds = new Set(originalMall.items.map(d=>d.id));
@@ -99,6 +104,10 @@ function fillDur(it){
   if(it.durMax==null){const n=defById.get(it.id)?.durability|0;if(n>0){it.durMax=n;it.dur??=n;}}
   return it;
 }
+// The record's flag byte (chunk-LTSCT4IL I, flags from chunk-QG56HPWB): 1 bound, 8 an orange (legend) line
+// {u8 type, i32 val} after the ascend byte. Amulet (2), hammer (4), hidden (16), holes (32), timed (64) and
+// gemTop (128) blocks are not written by this server.
+const recordFlags=(it,bound)=>(bound?1:0)|(it.orange?8:0);
 function writeInstanceTail(w,it){
   fillDur(it);
   w.i32(it.dur||0).u8(it.innate||0);
@@ -107,6 +116,7 @@ function writeInstanceTail(w,it){
   w.i32(it.durMax||0);
   const gems=Array.isArray(it.gems)?it.gems:[];w.u8(gems.length);for(const g of gems)w.i32(g.id||0).u8((g.type||0)&0xff).i32(g.val||0);
   w.u8((it.cvType||0)&0x3f).u8(it.cvVal||0).u8(it.ascend||0);
+  if(it.orange)w.u8(it.orange.type&0xff).i32(it.orange.val|0);
 }
 module.exports = function inventory({ send, save, stats, mana, self, sheet, useBuff, useMount, transfer, resources, look, publisherShops }) {
   const valid = (r, slot) => Number.isInteger(slot) && slot >= 100 && slot < 100 + r.inventory.pages * 30;
@@ -164,7 +174,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
   // `ws.bagSent` remembers what the client holds (slot -> record bytes). A full list goes out when there
   // is none yet, when the page count changed, and when a diff both fills and empties slots: that is a
   // move or a sort, and an S242 there would replay the new-item notices (LOCAL choice).
-  function bagRecord(it){const w=new (require('../network/codec.cjs').Writer)();w.i16(it.slot).i32(it.id).i32(it.count).u8(qualityOf(it)).u8(1);writeInstanceTail(w,it);return w.bytes();}
+  function bagRecord(it){const w=new (require('../network/codec.cjs').Writer)();w.i16(it.slot).i32(it.id).i32(it.count).u8(qualityOf(it)).u8(recordFlags(it,true));writeInstanceTail(w,it);return w.bytes();}
   function snapshot(ws) {
     init(ws.role);
     const inv = ws.role.inventory, now = new Map();
@@ -187,7 +197,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     const worn=ws.role.inventory.slots.filter(it=>it.slot<100);
     send(ws,241,w=>{
       w.u8(1).u8(1).u16(worn.length);
-      for(const it of worn) { w.i16(it.slot).i32(it.id).i32(1).u8(qualityOf(it)).u8(1); writeInstanceTail(w,it); }
+      for(const it of worn) { w.i16(it.slot).i32(it.id).i32(1).u8(qualityOf(it)).u8(recordFlags(it,true)); writeInstanceTail(w,it); }
     });
   }
   function bonuses(r) {
@@ -383,6 +393,10 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
       const asked=[]; for(let i=0;i<b[0];i++){const d=defById.get(b.readInt32BE(1+i*4)); if(d)asked.push(d);}
       definitions(ws,asked);menus(ws);qualities(ws,asked); return true; }
     if(id===269) { if(b.length!==4) throw Error('item desc length'); const itemId=b.readInt32BE();send(ws,249,w=>w.i32(itemId).str(description(itemId))); return true; }
+    // Build c4e0fb041d42 (live) adds S255 UseAsk (i32 item, i16 slot, i32 token, str text): a confirm box whose
+    // "Đồng ý" sends C260 as i32 item, i16 slot, i32 1, u8 1, i32 token (main.js "items" module). This server
+    // never sends S255 yet, so a 15-byte C260 has nothing to confirm: it is taken and ignored on that build.
+    if(id===260 && b.length===15 && isLive()) return true;
     const sizes={260:10,261:5,262:2,263:6,264:0,265:0};
     if(b.length!==sizes[id]) throw Error('inventory packet length');
     if(id===265) {
@@ -484,7 +498,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     send(ws,242,w=>{w.u16(1);writeItem(w,it);});
     return true;
   }
-  function writeItem(w,it){w.i16(it.slot).i32(it.id).i32(it.count||1).u8(qualityOf(it)).u8(1);writeInstanceTail(w,it);}
+  function writeItem(w,it){w.i16(it.slot).i32(it.id).i32(it.count||1).u8(qualityOf(it)).u8(recordFlags(it,true));writeInstanceTail(w,it);}
   function mountGear(ws,m,slot,equip){
     const r=ws.role;init(r);const inv=r.inventory;
     if(equip){const it=inv.slots.find(v=>v.slot===slot&&slot>=100),d=defById.get(it?.id);
@@ -519,4 +533,5 @@ module.exports.itemDefinitions=defs;
 module.exports.coreDefinitions=coreDefs;
 // Exported so equip-upgrade.cjs and its tests can read/emit the same variable-length instance record.
 module.exports.writeInstanceTail=writeInstanceTail;
+module.exports.recordFlags=recordFlags;
 module.exports.qualityOf=qualityOf;

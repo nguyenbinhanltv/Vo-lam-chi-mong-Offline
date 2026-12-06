@@ -102,5 +102,6 @@
  "S1074": {
   "hex": "00",
   "note": "FlagHour u8 0 (not the flag hour), once after login."
- }
+ },
+ "local": "Round 67 (E8a): server/src/gameplay/van-tieu.cjs serves the self run with a LOCAL cart table, routes and rewards; its idle S1063 for a role without a guild equals S1063.hex above (server/tests/van-tieu.test.cjs). Round 69 (E8b): guild runs with S1061 / C1042 / S1062 / C1043 / S1064 (van-tieu-guild.test.cjs); the route scenes 20005 / 20013 / 20015 are the client list Z in chunk-NIOVY62M. Round 70 (E8c): cart upgrade / rename; cart names and server texts from the play.volamcm.com reference pack (resolved-data/volamcm/monster-models.json, notice table 1564-1582). Round 71 (E8d): guild flags served by server/src/gameplay/guild-flag.cjs from the client readers un / gn / Tn and the reference pack notice table; the 16 points, the put cost, flag HP and lifetime are LOCAL; nothing new was recorded (the role has no guild)."
 }

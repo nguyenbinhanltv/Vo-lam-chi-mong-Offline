@@ -13,7 +13,12 @@
 // foods fill them); a failed upgrade adds luckyMin blessing and 900 always succeeds; values carry over
 // a realm; the realm's food drops at 30% from its monster in its map; the resist values (7-9) are shown
 // but not applied to combat.
+// Build c4e0fb041d42 (live) reads one more optional block after the items (chunk-AMRV4QW2 `w`): u8 1, five
+// "tune" i32s, then extra item rows. It feeds the hidden "Vô Tự Thiên Thư" part of the tab, which only
+// opens once S757 also carries its state; the config alone shows nothing new. Recorded, cfg.live.
 const cfg = require('../../data/lianti.json');
+const { isLive } = require('../build.cjs');
+const TUNE_KEYS = ['tangToiThieu', 'anThuong', 'anHa', 'anCan', 'anDiem'];
 
 const SYSTEM = 5;
 const C_OPEN = 740, C_ACT = 745, S_CONFIG = 750, S_STATE = 757, S_RESULT = 758, S_NOTICE = 112;
@@ -41,7 +46,8 @@ function add(r) {
   return [v[3], v[4], v[5], v[6], v[0], v[1], v[2]];
 }
 
-module.exports = function createLianti({ send, save, onChange = () => {}, grant = () => false, random = Math.random }) {
+module.exports = function createLianti({ send, save, onChange = () => {}, grant = () => false, random = Math.random, build }) {
+  const live = isLive(build) && cfg.live;
   function config(ws) {
     send(ws, S_CONFIG, w => {
       w.u8(SYSTEM).u32(cfg.version).u8(cfg.top);
@@ -53,6 +59,12 @@ module.exports = function createLianti({ send, save, onChange = () => {}, grant 
       }
       w.i32(cfg.luckyGoal).i32(cfg.itemMagic).u8(cfg.magicMinRealm).i32(cfg.itemAdvanced).u8(cfg.items.length);
       for (const it of cfg.items) w.i32(it.id).str(it.name).i32(it.icon);
+      if (live) {
+        w.u8(1);
+        for (const k of TUNE_KEYS) w.i32(live.tune[k]);
+        w.u8(live.items.length);
+        for (const it of live.items) w.i32(it.id).str(it.name).i32(it.icon);
+      }
     });
   }
   function state(ws) {

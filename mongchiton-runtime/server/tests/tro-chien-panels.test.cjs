@@ -43,9 +43,22 @@ test('Nhật Trình and Sát Trận keep the recorded layout and lists, with loc
   // S50656 Sát Trận: sat-tran.test.cjs
 });
 
-test('Vận tiêu tells a guild member it is not open; Hành Trang is hanh-trang.cjs', () => {
+test('Vận tiêu lists van-tieu.cjs carts and the saved picks for a guild member; Hành Trang is hanh-trang.cjs', () => {
   assert.equal(panels.SIZES[50693], undefined);
-  assert.match(open(50621, { guild: true }).body.toString(), /Vận tiêu chưa mở/);
+  const vanTieu = require('../src/gameplay/van-tieu.cjs')({ send: () => {}, save: () => {}, inGuild: () => true, member: () => ({ gong: 7 }),
+    scenes: new Map([[20005, { name: 'Tuyệt Tình Cốc' }]]), item: id => ({ name: `L${id}` }) });
+  const sent = [];
+  const send = (ws, sid, fn) => { const w = new Writer(); fn(w); sent.push(w.bytes()); };
+  const pick = Buffer.alloc(12); pick.writeInt32BE(2, 0); pick.writeInt32BE(20013, 4); pick.writeInt32BE(2033, 8);
+  const p = panels({ send, writeStatus, currentStatus: () => training, escort: vanTieu.escort, saved: () => pick.toString('hex') });
+  p.handle({ role: { id: 1, level: 45 } }, 50621);
+  const b = sent[0];
+  assert.deepEqual([b[0], b[1], b.readUInt16BE(2)], [1, 1, 0], 'can use, no hint');
+  assert.equal(b.readInt16BE(4), 2);
+  assert.equal(b.readInt32BE(6), 50000, "the picked cart's deposit");
+  assert.deepEqual([b.readInt32BE(14), b.readInt32BE(18), b.readInt32BE(22), b.readInt32BE(26)], [7, 2, 20013, 2033]);
+  assert.equal(b[30], 3, 'three carts');
+  assert.ok(b.includes(Buffer.from('Tuyệt Tình Cốc')) && b.includes(Buffer.from('L2034')));
 });
 
 test('openToday reads the day lists', () => {

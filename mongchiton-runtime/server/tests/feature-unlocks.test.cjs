@@ -9,7 +9,7 @@ const { WebSocket } = require('ws');
 const { Writer } = require('../src/network/codec.cjs');
 const Unlocks = require('../src/gameplay/unlocks.cjs');
 const Weapon = require('../src/gameplay/weapon.cjs');
-const { createPatcher, PATCHES, count } = require('../src/client-patches.cjs');
+const { createPatcher, PATCHES, PATCHES_BY_BUILD, count } = require('../src/client-patches.cjs');
 
 const CDN = path.join(__dirname, '../../client/cdn-mct.tepaylink.vn/h5');
 const mirror = (file) => fsSync.readFileSync(path.join(CDN, file), 'utf8');
@@ -84,6 +84,23 @@ test('every client patch matches its mirrored file exactly once', () => {
     assert.match(r.etag, /^"vlcm-[0-9a-f]{20}"$/);
     for (const p of own) assert.equal(count(r.text, p.replace), 1, p.id);
     assert.equal(patcher.apply(file, mirror(file)), r, 'second call is served from the cache');
+  }
+});
+
+test('the live build patches match its mirrored files exactly once and carry the same texts', () => {
+  const live = PATCHES_BY_BUILD.c4e0fb041d42;
+  const liveDir = path.join(__dirname, '../../client/cdn-mct.tepaylink.vn/h5/v/c4e0fb041d42');
+  if (!fsSync.existsSync(liveDir)) return; // the live mirror is optional (fetch-assets --build=c4e0fb041d42)
+  for (const p of live) {
+    const text = mirror(p.file);
+    assert.equal(count(text, p.find), 1, p.id + ' find');
+  }
+  const ids = new Set(live.map((p) => p.id));
+  for (const p of PATCHES_BY_BUILD['7c1bebf98598']) assert.ok(ids.has(p.id), 'live build lacks ' + p.id);
+  const patcher = createPatcher({ enabled: true, patches: live, warn: () => assert.fail('no warning expected') });
+  for (const file of patcher.files) {
+    const r = patcher.apply(file, mirror(file));
+    assert.deepEqual(r.applied, live.filter((p) => p.file === file).map((p) => p.id));
   }
 });
 

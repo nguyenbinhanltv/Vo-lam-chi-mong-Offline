@@ -1,5 +1,6 @@
 const { test } = require('node:test'),
   assert = require('node:assert/strict');
+const { MIRROR } = require('../src/build.cjs'); // pinned: these tests check the mirrored build's bodies
 const create = require('../src/gameplay/weapon.cjs'),
   { Writer } = require('../src/network/codec.cjs');
 const table = require('../../resolved-data/client-data/weapon.json');
@@ -38,6 +39,7 @@ function setup(options = {}) {
     },
     random: () => (rolls.length ? rolls.shift() : 0.999999),
     now: () => nowValue,
+    build: options.build || MIRROR,
   });
   return {
     weapon,
@@ -73,6 +75,10 @@ test('op 1 answers with the state packet of each subsystem plus the material bag
   env.weapon.login(env.ws);
   assert.deepEqual(env.ids(), [795, 794, 781, 785, 789]);
   assert.deepEqual(env.last(795).b, Buffer.from([1, 1, 1]));
+  // The live build c4e0fb041d42 reads a fourth flag (Ngũ Hành), closed here.
+  const live = setup({ build: 'c4e0fb041d42' });
+  live.weapon.login(live.ws);
+  assert.deepEqual(live.last(795).b, Buffer.from([1, 1, 1, 0]));
 
   // the role state is created in init, like mounts.init / meridian.init. Opening the ám khí tab
   // grants grade 1, because the original's Trưởng Lão quest is not enforced on this server.

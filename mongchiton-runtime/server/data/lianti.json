@@ -1,297 +1,318 @@
 {
- "source": "Luyện thể / Lianti (system 5 of the C 740 / S 750 tab group). RECORDED: everything below is the original S750 system-5 config, read from the live client on 2026-12-06 (resolved-data/lianti/capture.jsonl) and decoded with the build 7c1bebf98598 reader (chunk-R36NKMCD export y). The live build appends 101 bytes (two Võ Tự Thiên Thư rows) that the mirrored reader does not read; they are left out. values[] order (main.js Lianti panel): 0 sinh lực, 1 nội lực, 2 thể lực, 3 công, 4 phòng, 5 bạo kích, 6 né tránh, 7 kháng ám khí, 8 kháng cung tiễn, 9 unnamed.",
- "version": 304268883,
- "top": 8,
- "levels": [
-  {
-   "id": 1,
-   "name": "Nhục Thể Phàm Thai",
-   "desc": "Dùng [Nhung Hươu] để tăng thuộc tính nhân vật",
-   "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
-   "values": [
-    200,
-    15,
-    10,
-    60,
-    30,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "itemId": 1222,
-   "itemCount": 1,
-   "luckyMin": 500,
-   "foodId": 30501,
-   "foodName": "Nhung Hươu",
-   "foodCount": 20,
-   "foodMap": "Chung Nam Sơn 2",
-   "foodMonster": "Hươu",
-   "location": "20001,23,16",
-   "prob": 5000
-  },
-  {
-   "id": 2,
-   "name": "Thân Khinh Thể Kiện",
-   "desc": "Dùng [Thịt Cáo Đỏ] để tăng thuộc tính nhân vật",
-   "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
-   "values": [
-    500,
-    45,
-    30,
-    180,
-    90,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "itemId": 1222,
-   "itemCount": 2,
-   "luckyMin": 30,
-   "foodId": 30502,
-   "foodName": "Thịt Cáo Đỏ",
-   "foodCount": 25,
-   "foodMap": "Đại Thắng Quan",
-   "foodMonster": "Cáo Đỏ",
-   "location": "20003,108,86",
-   "prob": 1000
-  },
-  {
-   "id": 3,
-   "name": "Hàn Thực Bất Xâm",
-   "desc": "Dùng [Xương Sói] để tăng thuộc tính nhân vật",
-   "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
-   "values": [
-    1000,
-    100,
-    60,
-    400,
-    200,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "itemId": 1222,
-   "itemCount": 3,
-   "luckyMin": 15,
-   "foodId": 30503,
-   "foodName": "Xương Sói",
-   "foodCount": 34,
-   "foodMap": "Ngưu Gia Thôn",
-   "foodMonster": "Sói",
-   "location": "20004,32,11",
-   "prob": 750
-  },
-  {
-   "id": 4,
-   "name": "Thoát Thai Hoán Cốt",
-   "desc": "Dùng [Mật Rắn] để tăng thuộc tính nhân vật",
-   "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
-   "values": [
-    2000,
-    200,
-    100,
-    800,
-    400,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "itemId": 1222,
-   "itemCount": 4,
-   "luckyMin": 5,
-   "foodId": 30504,
-   "foodName": "Mật Rắn",
-   "foodCount": 40,
-   "foodMap": "Đào Hoa Đảo",
-   "foodMonster": "Thanh X",
-   "location": "20009,100,105",
-   "prob": 600
-  },
-  {
-   "id": 5,
-   "name": "Dịch Cân Hoán Hình",
-   "desc": "Dùng [Mật Gấu] để tăng thuộc tính nhân vật",
-   "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
-   "values": [
-    3500,
-    375,
-    150,
-    1500,
-    750,
-    50,
-    25,
-    0,
-    0,
-    0
-   ],
-   "itemId": 1222,
-   "itemCount": 5,
-   "luckyMin": 3,
-   "foodId": 30505,
-   "foodName": "Mật Gấu",
-   "foodCount": 50,
-   "foodMap": "Tuyệt Tình Cốc",
-   "foodMonster": "Gấu Xám",
-   "location": "20005,61,25",
-   "prob": 500
-  },
-  {
-   "id": 6,
-   "name": "Phạt Thể Tẩy Tủy",
-   "desc": "Dùng [Báo Đơn] để tăng thuộc tính nhân vật Gồm: sinh lực, công kích, phòng thủ, nội lực, thể lực, Tốc độ tấn công: tốc độ di chuyển. Tỷ lệ phóng ám khí: tăng tần suất phóng ám khí.",
-   "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
-   "values": [
-    6000,
-    650,
-    210,
-    2600,
-    1300,
-    100,
-    50,
-    0,
-    0,
-    500
-   ],
-   "itemId": 1222,
-   "itemCount": 8,
-   "luckyMin": 2,
-   "foodId": 30506,
-   "foodName": "Báo Đơn",
-   "foodCount": 67,
-   "foodMap": "Tuyệt Tình Thác",
-   "foodMonster": "Báo",
-   "location": "20007,32,147",
-   "prob": 300
-  },
-  {
-   "id": 7,
-   "name": "Thần Lực Quán Thể",
-   "desc": "Dùng [Cao Hổ] để tăng thuộc tính nhân vật Gồm: sinh lực, công kích, phòng thủ, nội lực, thể lực, Tốc độ đánh, tốc độ chạy, tỷ lệ phóng ám khí. Tỷ lệ phản đòn: tăng khả năng phản đòn.",
-   "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
-   "values": [
-    10000,
-    1050,
-    280,
-    4200,
-    2100,
-    150,
-    75,
-    6,
-    0,
-    1200
-   ],
-   "itemId": 1222,
-   "itemCount": 10,
-   "luckyMin": 2,
-   "foodId": 30507,
-   "foodName": "Cao Hổ",
-   "foodCount": 100,
-   "foodMap": "Thần Điêu Cốc",
-   "foodMonster": "Mãnh Hổ",
-   "location": "20011,94,135",
-   "prob": 300
-  },
-  {
-   "id": 8,
-   "name": "Bất Hoại Kim Thân",
-   "desc": "Dùng [Hạt Đơn] để tăng thuộc tính nhân vật Gồm: sinh lực, công kích, phòng thủ, nội lực, thể lực, Tốc độ đánh, tốc độ chạy, tỷ lệ phóng ám khí, tỷ lệ phản đòn Giảm sát thương: giảm sát thương theo tỷ lệ nhất định.",
-   "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
-   "values": [
-    16000,
-    1500,
-    360,
-    6000,
-    3000,
-    200,
-    100,
-    12,
-    12,
-    2000
-   ],
-   "itemId": 0,
-   "itemCount": 0,
-   "luckyMin": 0,
-   "foodId": 30508,
-   "foodName": "Hạt Đơn",
-   "foodCount": 1000,
-   "foodMap": "Chung Nam Sơn",
-   "foodMonster": "Bọ Cạp",
-   "location": "20012,140,135",
-   "prob": 0
+  "source": "Luyện thể / Lianti (system 5 of the C 740 / S 750 tab group). RECORDED: everything below is the original S750 system-5 config, read from the live client on 2026-12-06 (resolved-data/lianti/capture.jsonl) and decoded with the build 7c1bebf98598 reader (chunk-R36NKMCD export y). The live build c4e0fb041d42 appends 101 bytes that the mirrored reader does not read: u8 1, then the \"tune\" i32s (keys from chunk-AMRV4QW2 list p: tangToiThieu, anThuong, anHa, anCan, anDiem), then two more item rows (Vô Tự Thiên Thư). They are kept under \"live\" and sent on the live build only. values[] order (main.js Lianti panel): 0 sinh lực, 1 nội lực, 2 thể lực, 3 công, 4 phòng, 5 bạo kích, 6 né tránh, 7 kháng ám khí, 8 kháng cung tiễn, 9 unnamed.",
+  "version": 304268883,
+  "top": 8,
+  "levels": [
+    {
+      "id": 1,
+      "name": "Nhục Thể Phàm Thai",
+      "desc": "Dùng [Nhung Hươu] để tăng thuộc tính nhân vật",
+      "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
+      "values": [
+        200,
+        15,
+        10,
+        60,
+        30,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "itemId": 1222,
+      "itemCount": 1,
+      "luckyMin": 500,
+      "foodId": 30501,
+      "foodName": "Nhung Hươu",
+      "foodCount": 20,
+      "foodMap": "Chung Nam Sơn 2",
+      "foodMonster": "Hươu",
+      "location": "20001,23,16",
+      "prob": 5000
+    },
+    {
+      "id": 2,
+      "name": "Thân Khinh Thể Kiện",
+      "desc": "Dùng [Thịt Cáo Đỏ] để tăng thuộc tính nhân vật",
+      "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
+      "values": [
+        500,
+        45,
+        30,
+        180,
+        90,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "itemId": 1222,
+      "itemCount": 2,
+      "luckyMin": 30,
+      "foodId": 30502,
+      "foodName": "Thịt Cáo Đỏ",
+      "foodCount": 25,
+      "foodMap": "Đại Thắng Quan",
+      "foodMonster": "Cáo Đỏ",
+      "location": "20003,108,86",
+      "prob": 1000
+    },
+    {
+      "id": 3,
+      "name": "Hàn Thực Bất Xâm",
+      "desc": "Dùng [Xương Sói] để tăng thuộc tính nhân vật",
+      "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
+      "values": [
+        1000,
+        100,
+        60,
+        400,
+        200,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "itemId": 1222,
+      "itemCount": 3,
+      "luckyMin": 15,
+      "foodId": 30503,
+      "foodName": "Xương Sói",
+      "foodCount": 34,
+      "foodMap": "Ngưu Gia Thôn",
+      "foodMonster": "Sói",
+      "location": "20004,32,11",
+      "prob": 750
+    },
+    {
+      "id": 4,
+      "name": "Thoát Thai Hoán Cốt",
+      "desc": "Dùng [Mật Rắn] để tăng thuộc tính nhân vật",
+      "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
+      "values": [
+        2000,
+        200,
+        100,
+        800,
+        400,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "itemId": 1222,
+      "itemCount": 4,
+      "luckyMin": 5,
+      "foodId": 30504,
+      "foodName": "Mật Rắn",
+      "foodCount": 40,
+      "foodMap": "Đào Hoa Đảo",
+      "foodMonster": "Thanh X",
+      "location": "20009,100,105",
+      "prob": 600
+    },
+    {
+      "id": 5,
+      "name": "Dịch Cân Hoán Hình",
+      "desc": "Dùng [Mật Gấu] để tăng thuộc tính nhân vật",
+      "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
+      "values": [
+        3500,
+        375,
+        150,
+        1500,
+        750,
+        50,
+        25,
+        0,
+        0,
+        0
+      ],
+      "itemId": 1222,
+      "itemCount": 5,
+      "luckyMin": 3,
+      "foodId": 30505,
+      "foodName": "Mật Gấu",
+      "foodCount": 50,
+      "foodMap": "Tuyệt Tình Cốc",
+      "foodMonster": "Gấu Xám",
+      "location": "20005,61,25",
+      "prob": 500
+    },
+    {
+      "id": 6,
+      "name": "Phạt Thể Tẩy Tủy",
+      "desc": "Dùng [Báo Đơn] để tăng thuộc tính nhân vật Gồm: sinh lực, công kích, phòng thủ, nội lực, thể lực, Tốc độ tấn công: tốc độ di chuyển. Tỷ lệ phóng ám khí: tăng tần suất phóng ám khí.",
+      "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
+      "values": [
+        6000,
+        650,
+        210,
+        2600,
+        1300,
+        100,
+        50,
+        0,
+        0,
+        500
+      ],
+      "itemId": 1222,
+      "itemCount": 8,
+      "luckyMin": 2,
+      "foodId": 30506,
+      "foodName": "Báo Đơn",
+      "foodCount": 67,
+      "foodMap": "Tuyệt Tình Thác",
+      "foodMonster": "Báo",
+      "location": "20007,32,147",
+      "prob": 300
+    },
+    {
+      "id": 7,
+      "name": "Thần Lực Quán Thể",
+      "desc": "Dùng [Cao Hổ] để tăng thuộc tính nhân vật Gồm: sinh lực, công kích, phòng thủ, nội lực, thể lực, Tốc độ đánh, tốc độ chạy, tỷ lệ phóng ám khí. Tỷ lệ phản đòn: tăng khả năng phản đòn.",
+      "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
+      "values": [
+        10000,
+        1050,
+        280,
+        4200,
+        2100,
+        150,
+        75,
+        6,
+        0,
+        1200
+      ],
+      "itemId": 1222,
+      "itemCount": 10,
+      "luckyMin": 2,
+      "foodId": 30507,
+      "foodName": "Cao Hổ",
+      "foodCount": 100,
+      "foodMap": "Thần Điêu Cốc",
+      "foodMonster": "Mãnh Hổ",
+      "location": "20011,94,135",
+      "prob": 300
+    },
+    {
+      "id": 8,
+      "name": "Bất Hoại Kim Thân",
+      "desc": "Dùng [Hạt Đơn] để tăng thuộc tính nhân vật Gồm: sinh lực, công kích, phòng thủ, nội lực, thể lực, Tốc độ đánh, tốc độ chạy, tỷ lệ phóng ám khí, tỷ lệ phản đòn Giảm sát thương: giảm sát thương theo tỷ lệ nhất định.",
+      "descTupo": "Nâng cấp cảnh giới cần [Bồ Đề Đơn]",
+      "values": [
+        16000,
+        1500,
+        360,
+        6000,
+        3000,
+        200,
+        100,
+        12,
+        12,
+        2000
+      ],
+      "itemId": 0,
+      "itemCount": 0,
+      "luckyMin": 0,
+      "foodId": 30508,
+      "foodName": "Hạt Đơn",
+      "foodCount": 1000,
+      "foodMap": "Chung Nam Sơn",
+      "foodMonster": "Bọ Cạp",
+      "location": "20012,140,135",
+      "prob": 0
+    }
+  ],
+  "luckyGoal": 900,
+  "itemMagic": 9113,
+  "magicMinRealm": 4,
+  "itemAdvanced": 9298,
+  "items": [
+    {
+      "id": 1222,
+      "name": "Bồ Đề Đơn",
+      "icon": 4399
+    },
+    {
+      "id": 9113,
+      "name": "Bồ Đề Đơn thần kỳ",
+      "icon": 4122
+    },
+    {
+      "id": 9116,
+      "name": "Thẻ Bồ Đề",
+      "icon": 4857
+    },
+    {
+      "id": 9298,
+      "name": "Nguyên liệu cao cấp",
+      "icon": 5479
+    },
+    {
+      "id": 30501,
+      "name": "Nhung Hươu",
+      "icon": 4394
+    },
+    {
+      "id": 30502,
+      "name": "Thịt Cáo Đỏ",
+      "icon": 4398
+    },
+    {
+      "id": 30503,
+      "name": "Xương Sói",
+      "icon": 4402
+    },
+    {
+      "id": 30504,
+      "name": "Mật Rắn",
+      "icon": 4393
+    },
+    {
+      "id": 30505,
+      "name": "Mật Gấu",
+      "icon": 4396
+    },
+    {
+      "id": 30506,
+      "name": "Báo Đơn",
+      "icon": 4397
+    },
+    {
+      "id": 30507,
+      "name": "Cao Hổ",
+      "icon": 4401
+    },
+    {
+      "id": 30508,
+      "name": "Hạt Đơn",
+      "icon": 4395
+    }
+  ],
+  "live": {
+    "tune": {
+      "tangToiThieu": 8,
+      "anThuong": 9185,
+      "anHa": 9186,
+      "anCan": 1000,
+      "anDiem": 1000
+    },
+    "items": [
+      {
+        "id": 9185,
+        "name": "Vô Tự Thiên Thư (Thượng)",
+        "icon": 3909
+      },
+      {
+        "id": 9186,
+        "name": "Vô Tự Thiên Thư (Hạ)",
+        "icon": 3909
+      }
+    ]
   }
- ],
- "luckyGoal": 900,
- "itemMagic": 9113,
- "magicMinRealm": 4,
- "itemAdvanced": 9298,
- "items": [
-  {
-   "id": 1222,
-   "name": "Bồ Đề Đơn",
-   "icon": 4399
-  },
-  {
-   "id": 9113,
-   "name": "Bồ Đề Đơn thần kỳ",
-   "icon": 4122
-  },
-  {
-   "id": 9116,
-   "name": "Thẻ Bồ Đề",
-   "icon": 4857
-  },
-  {
-   "id": 9298,
-   "name": "Nguyên liệu cao cấp",
-   "icon": 5479
-  },
-  {
-   "id": 30501,
-   "name": "Nhung Hươu",
-   "icon": 4394
-  },
-  {
-   "id": 30502,
-   "name": "Thịt Cáo Đỏ",
-   "icon": 4398
-  },
-  {
-   "id": 30503,
-   "name": "Xương Sói",
-   "icon": 4402
-  },
-  {
-   "id": 30504,
-   "name": "Mật Rắn",
-   "icon": 4393
-  },
-  {
-   "id": 30505,
-   "name": "Mật Gấu",
-   "icon": 4396
-  },
-  {
-   "id": 30506,
-   "name": "Báo Đơn",
-   "icon": 4397
-  },
-  {
-   "id": 30507,
-   "name": "Cao Hổ",
-   "icon": 4401
-  },
-  {
-   "id": 30508,
-   "name": "Hạt Đơn",
-   "icon": 4395
-  }
- ]
 }

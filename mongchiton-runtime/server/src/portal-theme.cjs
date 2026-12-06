@@ -23,9 +23,10 @@ const MIME = {
   ".woff2": "font/woff2",
 };
 
-// Exact strings in the mirrored portal index.html (build 7c1bebf98598). Each must occur once,
-// otherwise the page is served unthemed and a warning is logged once.
-const PORTAL_CSS = 'href="https://cdn-mct.tepaylink.vn/h5/v/7c1bebf98598/css/portal.css" crossorigin="anonymous">';
+// Exact strings in the portal index.html of the build being served (src/build.cjs; the live build's
+// portal page differs from the mirror's only in the build id). Each must occur once, otherwise the page
+// is served unthemed and a warning is logged once.
+const PORTAL_CSS = 'href="https://cdn-mct.tepaylink.vn/h5/v/' + require('./build.cjs').BUILD + '/css/portal.css" crossorigin="anonymous">';
 const ICON = '<link rel="icon" href="favicon.ico" sizes="any">';
 const TOUCH_ICON = '<link rel="apple-touch-icon" href="apple-touch-icon.png">';
 

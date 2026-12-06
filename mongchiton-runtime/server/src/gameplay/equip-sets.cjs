@@ -11,13 +11,20 @@
 // The star icon shows how many sets are active. Recorded (resolved-data/equip-sets/capture.jsonl): a role
 // wearing six level-1 white pieces gets n=6, counts [6,0,0,0,0,0] (the sixth count is not shown by this
 // build; the live build appends more bytes this reader never takes).
+// Build c4e0fb041d42 (live) appends the sets' parameters: u8 n sets, each u8 m x i32 (value x 100), read by
+// `P` in chunk-JJMMCCKY (`left <= 0` -> null, so the mirror build never sees it). The recording gives six
+// sets: [12,5,5] x3, [12,5,5,5], [12,10,5], [12,120,5,5,5,5,2]. LIVE_PARAMS repeats it byte for byte; the
+// server writes it only for the live build (src/build.cjs).
 // LOCAL: the counting rules — "same level" is the most common limitGrade among worn gear; purple is
 // quality >= 4 (drops.cjs label colours); full star is the strengthen cap; full gems is every socket
 // filled (the local gem catalog has no gem levels); full innate is the innate cap. The sixth count is 0.
 const up = require('./equip-upgrade.cjs');
 const { itemDefinitions } = require('./inventory.cjs');
+const { isLive } = require('../build.cjs');
 
 const S_SETS = 1214, NEED = 12, COUNTS = 6, PURPLE = 4;
+// Recorded per-set parameters of the live build (resolved-data/equip-sets/capture.jsonl), not local.
+const LIVE_PARAMS = [[12, 5, 5], [12, 5, 5], [12, 5, 5], [12, 5, 5, 5], [12, 10, 5], [12, 120, 5, 5, 5, 5, 2]];
 const defs = new Map(itemDefinitions.map(d => [d.id, d]));
 
 function worn(r) {
@@ -50,11 +57,14 @@ function scale(c, s) {
   return s;
 }
 
-module.exports = function createEquipSets({ send, qualityOf = () => 0 }) {
+module.exports = function createEquipSets({ send, qualityOf = () => 0, build }) {
+  const live = isLive(build);
   const of = r => counts(r, qualityOf);
   function write(ws, c) {
     ws.equipSetsShown = c.join(',');
-    send(ws, S_SETS, w => { w.u8(c.length); for (const n of c) w.u8(Math.min(255, n)); });
+    send(ws, S_SETS, w => { w.u8(c.length); for (const n of c) w.u8(Math.min(255, n));
+      if (live) { w.u8(LIVE_PARAMS.length); for (const p of LIVE_PARAMS) { w.u8(p.length); for (const v of p) w.i32(v * 100); } }
+    });
   }
   return {
     counts: of,
@@ -68,3 +78,4 @@ module.exports.counts = counts;
 module.exports.scale = scale;
 module.exports.NEED = NEED;
 module.exports.S_SETS = S_SETS;
+module.exports.LIVE_PARAMS = LIVE_PARAMS;

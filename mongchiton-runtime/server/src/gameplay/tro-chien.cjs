@@ -67,7 +67,7 @@
 // LOCAL: Báo danh (1), Điểm danh tháng (2) and Quà đăng nhập tuần (4) claim through welfare.cjs; Hộp quà
 // online (8), Quà chưa nhận (16) and Rương năng động (32) do not exist here ("Chưa mở"). Claiming anything
 // fills the Hộ Pháp "Thu Lộc nhận quà 1 lần" task. State 3 = nothing left, 0 = still waiting (full bag).
-const MODE = { None: 0, PhoBan: 1, Train: 2, TruyKich: 4, NhatTrinh: 7, NhiemVu: 8, SatTran: 12 }; // chunk-5CCUKVRP enum d
+const MODE = { None: 0, PhoBan: 1, Train: 2, VanTieu: 3, TruyKich: 4, NhatTrinh: 7, NhiemVu: 8, SatTran: 12 }; // chunk-5CCUKVRP enum d
 // Sát Trận (C50657 SatTranStart: i32 flags, i16 radius, str leader; the panel's writer `als`). flags (main.js
 // enum Nn): bits 0-1 the Thế (0 Hộ Thân "Bị đánh thì đánh trả, xong lại về chỗ cũ", 1 Hộ Giá "Theo chủ soái,
 // đánh đúng kẻ chủ soái đánh", 2 Trấn Thủ "Giữ chỗ đang đứng, địch vào là đánh", 3 Lùng Sát "Tự tìm đối thủ
@@ -87,6 +87,13 @@ const hurtBy = new Map(); // victim role id -> Map(attacker id -> time), fed by 
 // sent to the task's NPC (Trưởng Lão, Tương Dương) and, every 3 s, takes and hands in the quest through
 // tasks.cjs (C302 accept, C1940 / C304 complete, the same checks as a player's), until the loop is 20/20 or
 // the quest cannot be taken; a quest with objectives left waits for them. Counts against the free time.
+// Vận tiêu (C50623 VanTieuStart: i32 cart, i32 destination scene, i32 reward item; the panel's writer `alq`,
+// the same payload as save section 0x03). Not recorded (Premium; the role has no guild). LOCAL: the role is
+// sent to Hàn Nã Sơn, takes the cart through van-tieu.cjs (the same checks and deposit as the NPC window),
+// is sent beside the end NPC ("Truyền tống địa điểm vận tiêu" is a client feature), and hands the cart in for
+// the chosen reward once van-tieu.cjs counts it as arrived; a run already taken by hand is carried on. One
+// escort per start; the time counts against the free hours; the Chiến Báo counts the deliveries and the prize.
+const VT_GAP_MS = 3000;
 const NV_TASKS = [3002, 3001]; // the S50686 rows, in order (tro-chien-panels.cjs NHIEM_VU)
 const NV_GAP_MS = 3000;
 // Nhật Trình (C50651 NhatTrinhStart: i32 flags, the S50650 steps 1 Thu Lộc, 2 Phó bản, 4 Vận tiêu, 8 Nhiệm vụ
@@ -94,7 +101,9 @@ const NV_GAP_MS = 3000;
 // LOCAL: the chosen steps run in that order as one session: Thu Lộc claims what it can (the S50648 panel),
 // Phó bản runs every dungeon open today that the role's level allows, Train quái trains at the last chosen
 // spots (or the suggested spot nearest the role's level) until the free time ends or the player stops.
-// Nhiệm vụ vòng runs the Nhiệm vụ mode below (both tasks); Vận tiêu (no escort here) is skipped with a notice. The status says "Nhật Trình - ..."
+// Nhiệm vụ vòng runs the Nhiệm vụ mode below (both tasks); Vận tiêu runs one escort with the saved picks
+// (section 0x03, else the first cart, destination and reward the role may take), skipped with a notice when
+// the role cannot take one (no guild, no runs left). The status says "Nhật Trình - ..."
 // with mode 7; one Chiến Báo (mode 7, runs = steps done) covers the whole session.
 // Truy kích (C50635 TruyKichStart: u8 priority, u8 n x (i16 start, i16 end minutes of the day), the panel's
 // writer `alr`, the same payload as save section 0x04; the list is role.pkPursue, an-oan.cjs). Not recorded
@@ -139,7 +148,7 @@ const TEXT = {
   tkEmpty: 'danh sách truy kích trống.', // LOCAL
   ntName: 'Nhật Trình', // the tab's name
   ntDone: 'đã đi xong Nhật Trình.', // LOCAL
-  ntSkip: name => `Nhật Trình bỏ qua ${name}: chưa mở.`, // LOCAL
+  ntSkip: name => `Nhật Trình bỏ qua ${name}: chưa đủ điều kiện.`, // LOCAL
   nvName: 'Nhiệm vụ vòng', // q() in chunk-5CCUKVRP
   satName: 'Sát Trận', // the tab's name
   satText: (the, n) => `${the}: ${n ? `đang giao chiến với ${n}` : 'đang canh giữ'}`, // LOCAL
@@ -149,8 +158,15 @@ const TEXT = {
   nvDoing: (name, i, n) => `Đang làm ${name} (${i}/${n})`, // LOCAL
   nvDone: 'đã làm xong nhiệm vụ vòng.', // LOCAL
   nvNone: 'không còn nhiệm vụ vòng nào nhận được.', // LOCAL
+  vtName: 'Vận tiêu', // the tab's name
+  vtGoing: 'Đang tới Tiêu Cục gặp Hàn Nã Sơn', // LOCAL
+  vtEscort: (name, map) => `Đang áp tiêu tới ${name} - ${map}`, // LOCAL
+  vtDone: 'đã giao tiêu xong.', // LOCAL
+  vtFail: 'vận tiêu thất bại.', // LOCAL
+  vtNone: 'không nhận được tiêu.', // LOCAL
 };
 const TK_RANGE = 12, TK_WARP_MS = 10000;
+const SAVE_MAX_SECTION = 0x0d, SAVE_MAX_BYTES = 256; // bounds what one role may store through C50625
 // S50626 as recorded: no flags or buffs, display 0x40, Bảo Vật 0x140, bits 1 (ghép đội), Hộ Pháp
 // level 0 "Hộ Vệ Tập Sự", not free, no end date, the trial notice, intro 0.
 const SETTING = { flags: 0, display: 0x40, baoVat: 0x140, bits: 1, hoPhapLevel: 0, hoPhapTitle: 'Hộ Vệ Tập Sự',
@@ -203,7 +219,7 @@ function parseStart(b, max = TRAIN.maxSelect) {
 const today = require('./ho-phap.cjs').localDay;
 
 module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = null, welfare = null, dungeon = null, peer = () => null, quest = null,
-  pvp = null, team = () => [], peerByName = () => null,
+  pvp = null, team = () => [], peerByName = () => null, escort = null,
   itemDefs = require('./inventory.cjs').itemDefinitions, sceneName = id => mapName.get(id) || '', now = Date.now }) {
   function state(r) {
     const s = (r.troChien ||= { picks: [], saved: {}, day: '', used: 0 });
@@ -218,7 +234,9 @@ module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = 
     if (s.day !== today(t)) { s.day = today(t); s.used = 0; }
     return s.used;
   }
-  // A standalone S50614 ends with one more byte than the Status inside S50618 (0 in every recording).
+  // A standalone S50614 ends with one more byte than the Status inside S50618 (0 in every recording). The
+  // live build (c4e0fb041d42) reads it as `vuotAi` (`left > 0 && u8 === 1`, chunk-F7VBNRFI); the mirror
+  // build ignores it. Both builds take the same bytes.
   function status(ws, s) { send(ws, 50614, w => { writeStatus(w, s); w.u8(0); }); }
   function current(ws) {
     const s = currentStep(ws), j = ws.troChien?.journey;
@@ -229,6 +247,7 @@ module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = 
     if (run?.mode === MODE.NhatTrinh) return { running: 1, mode: MODE.NhatTrinh, state: run.state, target: 0, text: run.text };
     if (!run) return { running: 0, mode: MODE.None, state: STATE.Idle, target: 0, text: '' };
     if (run.mode === MODE.SatTran) return { running: 1, mode: MODE.SatTran, state: run.state, target: 0, text: run.text || TEXT.ready };
+    if (run.mode === MODE.VanTieu) return { running: 1, mode: MODE.VanTieu, state: run.state, target: 0, text: run.text || TEXT.ready };
     if (run.mode === MODE.NhiemVu) return { running: 1, mode: MODE.NhiemVu, state: run.state, target: 0, text: run.text || TEXT.ready };
     if (run.mode === MODE.TruyKich) return { running: 1, mode: MODE.TruyKich, state: run.state, target: 0, text: run.text || TEXT.ready };
     if (run.mode === MODE.PhoBan) {
@@ -296,9 +315,9 @@ module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = 
     const k = run.tally;
     if (!k) return;
     const r = ws.role, dead = (r.combat?.hp ?? 1) === 0;
-    const pb = run.mode === MODE.PhoBan, tk = run.mode === MODE.TruyKich, nv = run.mode === MODE.NhiemVu, st = run.mode === MODE.SatTran, j = run.journey;
+    const pb = run.mode === MODE.PhoBan, tk = run.mode === MODE.TruyKich, nv = run.mode === MODE.NhiemVu || run.mode === MODE.VanTieu, st = run.mode === MODE.SatTran, j = run.journey;
     if (st) run.done = Math.max(0, (r.satTran?.kills || 0) - run.kills0);
-    const p = { mode: j ? MODE.NhatTrinh : run.mode || MODE.Train, modeName: j ? TEXT.ntName : st ? TEXT.satName : nv ? TEXT.nvName : tk ? TEXT.truyKichName : pb ? TEXT.phoBanName : TEXT.modeName, start: startText(k.at), seconds: Math.max(0, Math.round((now() - k.at) / 1000)),
+    const p = { mode: j ? MODE.NhatTrinh : run.mode || MODE.Train, modeName: j ? TEXT.ntName : st ? TEXT.satName : run.mode === MODE.VanTieu ? TEXT.vtName : nv ? TEXT.nvName : tk ? TEXT.truyKichName : pb ? TEXT.phoBanName : TEXT.modeName, start: startText(k.at), seconds: Math.max(0, Math.round((now() - k.at) / 1000)),
       exp: k.exp, copper: k.copper, kills: k.kills, elite: k.elite, boss: k.boss, deaths: dead ? 1 : 0, runs: j ? j.done : pb || tk || nv || st ? run.done : run.spots.length, items: k.items,
       reason: dead ? TEXT.died : reason };
     state(r).report = p; save();
@@ -314,7 +333,7 @@ module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = 
     if (wasTraining && ws.auto) auto.stop(ws);
     else if (wasTraining) send(ws, 1131, w => w.u8(0));
     if (run.mode === MODE.SatTran && pvp) pvp.setMode(ws, run.oldPk);
-    if (run.journey && [TEXT.phoBanDone, TEXT.phoBanNone, TEXT.noSpot, TEXT.nvDone, TEXT.nvNone].includes(text)) {
+    if (run.journey && [TEXT.phoBanDone, TEXT.phoBanNone, TEXT.noSpot, TEXT.nvDone, TEXT.nvNone, TEXT.vtDone, TEXT.vtFail, TEXT.vtNone].includes(text)) {
       if (run.done) run.journey.done++;
       nextStep(ws, run.journey);
       return;
@@ -465,6 +484,65 @@ module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = 
     const after = quest.progress(ws, p.id);
     if (after && after.done > p.done) { run.done++; say(STATE.Training, TEXT.nvDoing(p.name, Math.min(after.done + 1, p.max), p.max)); }
   }
+  const vtRun = (pick, t, journey = null) => ({ mode: MODE.VanTieu, ...pick, state: STATE.Ready, at: t, next: 0, done: 0, text: TEXT.ready,
+    journey, tally: journey ? journey.tally : { at: t, exp: 0, copper: 0, kills: 0, elite: 0, boss: 0, items: [] } });
+  // The saved picks (section 0x03) when the role may take them, else the first cart, destination and reward it may.
+  function vtPick(ws) {
+    const info = escort.info(ws), hex = state(ws.role).saved[3];
+    if (!info.canUse || (info.timesLeft <= 0 && !escort.run(ws.role))) return null;
+    if (typeof hex === 'string' && hex.length === 24) {
+      const b = Buffer.from(hex, 'hex'), c = info.carts.find(x => x.id === b.readInt32BE(0) && x.learn);
+      if (c && c.dests.some(d => d.scene === b.readInt32BE(4) && d.level <= ws.role.level) && c.rewards.some(x => x.id === b.readInt32BE(8)))
+        return { cart: c.id, dest: b.readInt32BE(4), item: b.readInt32BE(8) };
+    }
+    const c = info.carts.find(x => x.learn), d = c?.dests.find(x => x.level <= ws.role.level);
+    return c && d ? { cart: c.id, dest: d.scene, item: c.rewards[0].id } : null;
+  }
+  function vanTieuStart(ws, b) {
+    const r = ws.role;
+    if (b.length !== 12 || !escort || !ws.ready || ws.place) return;
+    const info = escort.info(ws), cart = b.readInt32BE(0), dest = b.readInt32BE(4), item = b.readInt32BE(8);
+    const c = info.carts.find(x => x.id === cart);
+    if (!c || !c.dests.some(d => d.scene === dest) || !c.rewards.some(x => x.id === item)) return;
+    if (ws.troChien) end(ws, TEXT.stopped);
+    if (usedToday(r) >= FREE_SECONDS) { status(ws, { running: 0, mode: 0, state: 0, target: 0, text: TEXT.limit }); return; }
+    ws.troChien = vtRun({ cart, dest, item }, now());
+    status(ws, current(ws));
+  }
+  function tickVanTieu(ws, run, t) {
+    const r = ws.role, say = (st, text) => { if (run.state !== st || run.text !== text) { run.state = st; run.text = text; status(ws, current(ws)); } };
+    if (run.state === STATE.Ready && t - run.at < 1000) return;
+    const s = state(r);
+    usedToday(r, t); s.used += (t - run.at) / 1000; run.at = t;
+    if (s.used >= FREE_SECONDS) { s.used = FREE_SECONDS; save(); end(ws, TEXT.limit); return; }
+    if (!ws.ready) return;
+    let cur = escort.run(r);
+    if (!cur) {
+      if (run.taken) { end(ws, TEXT.vtFail); return; } // cancelled by hand
+      const a = escort.acceptNpc;
+      if (r.scene !== a.scene || Math.max(Math.abs(r.x - a.x), Math.abs(r.y - a.y)) > 2) {
+        say(STATE.Going, TEXT.vtGoing);
+        if (t >= run.next) { run.next = t + VT_GAP_MS; warp(ws, a.scene, a.x, a.y); }
+        return;
+      }
+      if (!escort.accept(ws, run.cart, run.dest)) { end(ws, TEXT.vtNone); return; }
+      cur = escort.run(r);
+    }
+    run.taken = true;
+    if (cur.status === 13) { end(ws, TEXT.vtFail); return; }
+    const npc = escort.npc(cur.dest);
+    say(STATE.Going, TEXT.vtEscort(npc.name, sceneName(cur.dest)));
+    if (cur.status === 10) {
+      const c = escort.deliver(ws, run.item);
+      if (!c) { end(ws, TEXT.vtFail); return; }
+      run.done++; run.tally.exp += c.exp; run.tally.copper += c.copper;
+      end(ws, TEXT.vtDone);
+      return;
+    }
+    if ((r.scene !== cur.dest || Math.max(Math.abs(r.x - npc.x), Math.abs(r.y - npc.y)) > 2) && t >= run.next) {
+      run.next = t + VT_GAP_MS; warp(ws, cur.dest, npc.x, npc.y);
+    }
+  }
   function nhatTrinhStart(ws, b) {
     const r = ws.role;
     if (b.length !== 4 || !ws.ready || ws.place) return;
@@ -508,7 +586,13 @@ module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = 
         status(ws, current(ws));
         return;
       }
-      notice(ws, TEXT.ntSkip('Vận tiêu'));
+      if (step === NT_STEP.VanTieu) {
+        const pick = escort && vtPick(ws);
+        if (!pick) { notice(ws, TEXT.ntSkip('Vận tiêu')); continue; }
+        ws.troChien = vtRun(pick, t, j);
+        status(ws, current(ws));
+        return;
+      }
     }
     ws.troChien = { mode: MODE.NhatTrinh, state: STATE.Ready, at: t, journey: j, tally: j.tally, text: TEXT.ready };
     end(ws, TEXT.ntDone);
@@ -666,13 +750,16 @@ module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = 
       case 50635: truyKichStart(ws, b); return true;
       case 50651: nhatTrinhStart(ws, b); return true;
       case 50687: nhiemVuStart(ws, b); return true;
+      case 50623: vanTieuStart(ws, b); return true;
       case 50657: satTranStart(ws, b); return true;
       case 50647: thuLoc(ws); return true;
       case 50617: train(ws, b.length === 4 ? b.readInt32BE(0) : 0); return true;
       case 50619: start(ws, b); return true;
       case 50615: end(ws, TEXT.stopped); return true;
       case 50629: mark(ws, b); return true;
-      case 50625: if (b.length) { state(ws.role).saved[b[0]] = b.subarray(1).toString('hex'); save(); } return true;
+      case 50625: // Save: the client's sections are 0x00-0x0d (enum d plus 0x0d Bảo Vật); the largest is 0x00 (i32, u8 n x i32 buffs)
+        if (b.length >= 2 && b[0] <= SAVE_MAX_SECTION && b.length - 1 <= SAVE_MAX_BYTES) { state(ws.role).saved[b[0]] = b.subarray(1).toString('hex'); save(); }
+        return true;
     }
     return false;
   }
@@ -684,6 +771,7 @@ module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = 
     if (run.mode === MODE.NhatTrinh) return;
     if (run.mode === MODE.SatTran) { tickSatTran(ws, run, t); return; }
     if (run.mode === MODE.NhiemVu) { if (ws.place) end(ws, TEXT.stopped); else tickNhiemVu(ws, run, t); return; }
+    if (run.mode === MODE.VanTieu) { if (ws.place) end(ws, TEXT.stopped); else tickVanTieu(ws, run, t); return; }
     if (run.mode === MODE.TruyKich) { if (ws.place) end(ws, TEXT.stopped); else tickTruyKich(ws, run, t); return; }
     const spot = run.spots[0];
     if (run.state === STATE.Ready && t - run.at >= 1000) {
@@ -716,5 +804,5 @@ module.exports = function troChien({ send, save, auto, warp, spotTile, hoPhap = 
 module.exports.parseStart = parseStart;
 module.exports.writeStatus = writeStatus;
 module.exports.listHash = listHash;
-module.exports.SIZES = { 50615: 0, 50617: 4, 50627: 0, 50643: 0, 50647: 0, 50663: 0 };
+module.exports.SIZES = { 50615: 0, 50617: 4, 50623: 12, 50627: 0, 50643: 0, 50647: 0, 50663: 0 };
 module.exports.FREE_SECONDS = FREE_SECONDS;

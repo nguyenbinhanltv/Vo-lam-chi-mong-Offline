@@ -67,3 +67,12 @@ test('outside the windows it waits; an empty list, a bad body or a dungeon start
   assert.equal(h.ws.troChien, null);
   assert.equal(h.last().text, 'danh sách truy kích trống.');
 });
+
+test('C50625 Save keeps only the known sections and bounded payloads', () => {
+  const h = harness();
+  h.mod.handle(h.ws, 50625, Buffer.from([0x04, 0x01, 0x00]));
+  h.mod.handle(h.ws, 50625, Buffer.from([0x0e, 0x01]));
+  h.mod.handle(h.ws, 50625, Buffer.concat([Buffer.from([0x07]), Buffer.alloc(257)]));
+  h.mod.handle(h.ws, 50625, Buffer.from([0x0a]));
+  assert.deepEqual(h.mod.state(h.ws.role).saved, { 4: '0100' });
+});

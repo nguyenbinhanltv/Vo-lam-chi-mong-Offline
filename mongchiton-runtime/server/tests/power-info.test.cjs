@@ -19,6 +19,43 @@ function harness(role, opts = {}) {
   return { info, sent, ws: { role } };
 }
 
+// The live build's reader (main.js `St`), enough to walk a body to its end.
+function readLive(b) {
+  let o = 0; const u8 = () => b[o++], u16 = () => { o += 2; return b.readUInt16BE(o - 2); };
+  const i32 = () => { o += 4; return b.readInt32BE(o - 4); }, f64 = () => { o += 8; return b.readDoubleBE(o - 8); };
+  const str = () => { const n = u16(); o += n; return b.toString('utf8', o - n, o); };
+  const r = { kind: u8(), id: i32(), head: u8(), name: str(), level: u16(), party: u8(), spouse: str(), total: f64(), rank: u16(),
+    pLv: i32(), pSp: i32(), pPt: f64(), skill: i32() };
+  r.basics = Array.from({ length: 9 }, i32);
+  r.equip = [i32(), i32(), i32(), i32(), i32(), f64(), i32(), i32()];
+  r.mount = Array.from({ length: 7 }, i32);
+  r.wuxue = Array.from({ length: 10 }, i32);
+  r.shenbing = []; for (let n = u8(); n > 0; n--) r.shenbing.push([i32(), i32()]);
+  r.body = i32(); r.look = []; for (let n = u8(); n > 0; n--) r.look.push([u8(), i32()]);
+  r.sets = []; for (let n = u8(); n > 0; n--) r.sets.push(u8());
+  r.slots = []; if (o < b.length) for (let n = u8(); n > 0; n--) r.slots.push(i32());
+  r.guild = o < b.length ? str() : '';
+  r.left = b.length - o;
+  return r;
+}
+
+test('on the live build the card has the live layout: the recording and ours both read to the last byte', () => {
+  const nameLen = theirs.readUInt16BE(6), name = theirs.toString('utf8', 8, 8 + nameLen);
+  const role = { id: ask.readInt32BE(0), head: 139, name, level: 12, party: 3, known: { 1: {} } };
+  const rec = readLive(theirs);
+  assert.equal(rec.left, 0);
+  assert.equal(rec.total, 882);
+  const { info, sent, ws } = harness(role, { build: 'c4e0fb041d42' });
+  info.handle(ws, 1980, ask);
+  const mine = readLive(sent[0].body);
+  assert.equal(mine.left, 0);
+  assert.deepEqual([mine.kind, mine.id, mine.head, mine.name, mine.level, mine.party, mine.total, mine.pLv, mine.skill],
+    [rec.kind, rec.id, rec.head, rec.name, rec.level, rec.party, rec.total, rec.pLv, rec.skill]);
+  assert.deepEqual(mine.basics.slice(0, 2), rec.basics.slice(0, 2));
+  assert.equal(mine.basics.length, 9);
+  assert.equal(mine.wuxue.length, 10);
+});
+
 test('the recorded request gets the recorded head of the card', () => {
   // The recorded role: id from the request, head 139, level 12, party 3, its name blanked to x.
   const nameLen = theirs.readUInt16BE(6), name = theirs.toString('utf8', 8, 8 + nameLen);

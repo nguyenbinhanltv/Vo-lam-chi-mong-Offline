@@ -1,6 +1,7 @@
 // Luyện thể (docs/FEATURE-BACKLOG.md C2) against the original's replies in resolved-data/lianti/capture.jsonl.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { MIRROR } = require('../src/build.cjs'); // pinned: these tests check the mirrored build's bodies
 const fs = require('node:fs');
 const path = require('node:path');
 const { Writer } = require('../src/network/codec.cjs');
@@ -14,7 +15,7 @@ function harness(slots = [], rolls = []) {
   const sent = [], granted = [];
   const send = (ws, id, fn) => { const w = new Writer(); fn(w); sent.push({ id, body: w.bytes() }); };
   const lianti = createLianti({ send, save: () => {}, grant: (ws, id, n) => { granted.push([id, n]); return true; },
-    random: () => (rolls.length ? rolls.shift() : 0.99) });
+    random: () => (rolls.length ? rolls.shift() : 0.99), build: MIRROR });
   const ws = { ready: true, role: { id: 1, inventory: { pages: 1, slots } } };
   const open = Buffer.from([5, 0, 0, 0, 0]);
   const act = (a, v = 0) => { const b = Buffer.alloc(5); b[0] = a; b.writeInt32BE(v, 1); lianti.handle(ws, 745, b); };
@@ -31,6 +32,14 @@ test('opening the tab sends the recorded config and a new role\'s state', () => 
   // So does its S757: 17 bytes past the 49 the reader takes, all 0.
   assert.equal(sent[1].body.toString('hex'), recorded(757).subarray(0, 49).toString('hex'));
   assert.equal(lianti.handle(ws, 740, Buffer.from([3, 0, 0, 0, 0])), false, 'other systems pass through');
+});
+
+test('on the live build S750 matches the recording byte for byte', () => {
+  const sent = [];
+  const send = (ws, id, fn) => { const w = new Writer(); fn(w); sent.push({ id, body: w.bytes() }); };
+  const lianti = createLianti({ send, save() {}, build: 'c4e0fb041d42' });
+  lianti.handle({ ready: true, role: { id: 1, inventory: { pages: 1, slots: [] } } }, 740, Buffer.from([5, 0, 0, 0, 0]));
+  assert.equal(sent[0].body.toString('hex'), recorded(750).toString('hex'));
 });
 
 test('foods fill the bars to the realm caps, then upgrades take Bồ Đề Đơn', () => {

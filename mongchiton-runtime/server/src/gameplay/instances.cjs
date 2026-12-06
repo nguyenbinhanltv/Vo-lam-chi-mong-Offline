@@ -447,5 +447,7 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     if (id === OP.travel && floorScenes.has(b.readInt32BE(0))) { notice(ws, 'Hãy vào phó bản qua Truyền Tống ở Tương Dương.'); return true; }
     return false;
   }
-  return { handle, tick, sweep, login, killed, spawns, runs, asks, floorScenes, catalog: data, autoEnter, progress };
+  // Leave the copy where the role stands (the caller moves it next), e.g. to join a guild escort (van-tieu.cjs).
+  const exit = ws => { if (ws.place) leave(ws, false, 'Đã rời phó bản.'); };
+  return { handle, tick, sweep, login, killed, spawns, runs, asks, floorScenes, catalog: data, autoEnter, progress, exit };
 };

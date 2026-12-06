@@ -4,7 +4,9 @@ const fs = require("fs");
 const path = require("path");
 const { createPortalTheme } = require("../src/portal-theme.cjs");
 
-const INDEX = path.join(__dirname, "../../client/h5.mongchiton.vn/index.html");
+const { BUILD, MIRROR } = require("../src/build.cjs");
+// The portal page of the build the server is set to (CLIENT_BUILD); app.cjs serves the same file.
+const INDEX = path.join(__dirname, "../../client", BUILD === MIRROR ? "h5.mongchiton.vn" : "h5.mongchiton.vn.builds/" + BUILD, "index.html");
 const quiet = { warn() {} };
 
 test("portal theme injects its stylesheet and icons into the mirrored portal", () => {

@@ -287,6 +287,6 @@
   "S1820 flag image 31 for a level-3 guild (level x 10 + image); buff 3003 / icon 3817 named for the level-3 flag; skipHelp 1."
  ],
  "local": [
-  "Guilds here have no levels: level 1, flag image 10 + image, no bosses, no flag buff."
+  "Guild levels are the flag levels 1-3 (C1802 FlagUp since round 72, LOCAL costs); flag image = level x 10 + look; no bosses, no flag buff."
  ]
 }

@@ -82,6 +82,8 @@ const twitchGiftSizes = require('../gameplay/twitchgift.cjs').SIZES;
 const napTichLuySizes = require('../gameplay/nap-tich-luy.cjs').SIZES;
 const duaTopSizes = require('../gameplay/duatop.cjs').SIZES;
 const tenMauSizes = require('../gameplay/tenmau.cjs').SIZES;
+const cardBoardSizes = require('../gameplay/card-board.cjs').SIZES;
+const bagLockSizes = require('../gameplay/bag-lock.cjs').SIZES;
 const flyingSizes = require('../gameplay/flying-effects.cjs').packets.sizes;
 const feastSizes = require('../gameplay/feast.cjs').packets.sizes;
 const luckycardSizes = require('../gameplay/luckycard.cjs').packets.sizes;
@@ -101,7 +103,7 @@ const welfareSizes = require('../gameplay/welfare.cjs').packets.sizes;
 const achievementSizes = require('../gameplay/achievements.cjs').SIZES;
 const giftSizes = require('../gameplay/gift.cjs').SIZES;
 const channelSizes = require('../gameplay/channels.cjs').SIZES;
-const troChienSizes = { ...require('../gameplay/tro-chien.cjs').SIZES, ...require('../gameplay/ho-phap.cjs').SIZES, ...require('../gameplay/tro-chien-panels.cjs').SIZES, ...require('../gameplay/hanh-trang.cjs').SIZES, ...require('../gameplay/an-oan.cjs').SIZES, ...require('../gameplay/sat-tran.cjs').SIZES };
+const troChienSizes = { ...require('../gameplay/tro-chien.cjs').SIZES, ...require('../gameplay/ho-phap.cjs').SIZES, ...require('../gameplay/tro-chien-panels.cjs').SIZES, ...require('../gameplay/hanh-trang.cjs').SIZES, ...require('../gameplay/an-oan.cjs').SIZES, ...require('../gameplay/sat-tran.cjs').SIZES, ...require('../gameplay/van-tieu.cjs').SIZES, ...require('../gameplay/guild-flag.cjs').SIZES };
 function validate(id, b) {
   const rankSizes = {570:4,571:0,572:4,576:0,577:5,578:1,500:4,502:0,503:4,504:5,505:4,506:1,507:0};
   if (rankSizes[id] !== undefined && b.length !== rankSizes[id]) throw Error("packet length");
@@ -119,7 +121,7 @@ function validate(id, b) {
     ...huashanSizes,                                 // Hoa Sơn Luận Kiếm C 2600–2610 (2607 varies)
     ...duguSizes,                                    // Độc Cô C 762–765
     ...dckSizes, ...gl18Sizes,                       // Dịch Cân Kinh C 760/761, GM 775; Giáng Long C 766–768
-    ...dantianSizes, ...jingjieSizes, ...liantiSizes, ...guideSettingsSizes, ...flashShopSizes, ...powerInfoSizes, ...playerHeadSizes, ...tieuPhiSizes, ...depotSizes, ...repairSizes, ...materialMergeSizes, ...siegeSizes, ...chienHonSizes, ...thichKhachSizes, ...formationSizes, ...watchSizes, ...peekSizes, ...lookSizes, ...snoopSizes, ...dazuoSizes, ...twitchGiftSizes, ...napTichLuySizes, ...duaTopSizes, ...tenMauSizes,                // Đan Điền C 740/742, Cảnh giới C 740/743
+    ...dantianSizes, ...jingjieSizes, ...liantiSizes, ...guideSettingsSizes, ...flashShopSizes, ...powerInfoSizes, ...playerHeadSizes, ...tieuPhiSizes, ...depotSizes, ...repairSizes, ...materialMergeSizes, ...siegeSizes, ...chienHonSizes, ...thichKhachSizes, ...formationSizes, ...watchSizes, ...peekSizes, ...lookSizes, ...snoopSizes, ...dazuoSizes, ...twitchGiftSizes, ...napTichLuySizes, ...duaTopSizes, ...tenMauSizes, ...cardBoardSizes, ...bagLockSizes,                // Đan Điền C 740/742, Cảnh giới C 740/743
     ...flyingSizes,                                  // Hiệu ứng bay C 0xc9e (3230)
     1123: 2, 1124: 3,                                // Đồ Đằng thẻ
     700: 7, 707: 7, 708: 4,                          // Đồ Đằng khắc thuộc tính (shared equip family)

@@ -11,6 +11,10 @@ const ROOT = path.resolve(__dirname, "../.."),
 const OFFLINE = process.env.OFFLINE === "1";
 // Every MISS and every on-demand CDN fetch is remembered (batched writes, docs/ASSET-AUDIT.md).
 const cdnMisses = require("./assets/miss-log.cjs").fromEnv();
+// CLIENT_BUILD (src/build.cjs): the mirror build's boot pages are client/h5.mongchiton.vn; another build's
+// are saved in client/h5.mongchiton.vn.builds/<build>/ and served first (docs/BUILD-c4e0fb041d42.md).
+const clientBuild = require("./build.cjs");
+const WEB_BUILD = clientBuild.BUILD === clientBuild.MIRROR ? null : path.join(ROOT, "client/h5.mongchiton.vn.builds", clientBuild.BUILD);
 const config = require("./config/index.cjs");
 const maintenance = require("./maintenance.cjs").createMaintenance();
 const { Budget } = require("./network/budget.cjs");
@@ -36,7 +40,7 @@ const clientPatches = require("./client-patches.cjs").createPatcher();
 const mobtalk = require("./mobtalk.cjs").createMobtalk();
 // Theme for the portal and register page (server/public/portal-theme/, PORTAL_THEME=0 disables).
 const portalTheme = require("./portal-theme.cjs").createPortalTheme();
-const PORTAL_INDEX = path.join(WEB, "index.html");
+const PORTAL_INDEX = new Set([path.join(WEB, "index.html"), ...(WEB_BUILD ? [path.join(WEB_BUILD, "index.html")] : [])]);
 // Public origin of this request (behind nginx: Host + X-Forwarded-Proto). The client only
 // accepts absolute URLs for the portal and game page links.
 function publicOrigin(req) {
@@ -144,12 +148,14 @@ const server = http.createServer(async (req, res) => {
         assets: "/cdn",
         portal: (publicOrigin(req) || "") + "/",
         game: "/choi/",
-        version: "7c1bebf98598",
+        version: clientBuild.BUILD,
         ws: "/ws",
         frameOrigins: [],
       });
     // Client performance beacons (main.js `gz`): accepted and dropped.
     if (p === "/debug/client-perf") { res.writeHead(204); return res.end(); }
+    // Client error reports (build c4e0fb041d42 posts its console errors here): accepted and dropped too.
+    if (p === "/debug/client-error") { req.resume(); res.writeHead(204); return res.end(); }
     if (p === "/dang-ky" || p === "/dang-ky/" || p === "/register" || p === "/register/") {
       if (!p.endsWith("/")) { res.writeHead(301, { Location: p + "/" }); return res.end(); }
       res.writeHead(200, {
@@ -167,6 +173,11 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": asset.type, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
       return res.end(asset.data);
     }
+    // Build c4e0fb041d42 asks GET /api/info (chunk-5N5RS2CZ) for the server clock (`now`, used to sync timers)
+    // and GM flags (gm, gmAll, gmTools, xserver). A `dataVersion` that differs from the client's makes it
+    // reload the page, so none is sent. The mirror build never asks.
+    if (p === "/api/info" && req.method === "GET")
+      return json({ now: Date.now(), gm: false, gmAll: false, gmTools: false, xserver: "" });
     if (p.startsWith("/api/") || p.startsWith("/lapi/")) {
       let raw = "";
       for await (const c of req) {
@@ -252,6 +263,10 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
     if (p.endsWith("/")) file = path.join(file, "index.html");
+    if (WEB_BUILD && rel === null) {
+      const own = path.join(WEB_BUILD, path.relative(WEB, file));
+      if (own.startsWith(WEB_BUILD + path.sep) && fs.existsSync(own) && fs.statSync(own).isFile()) file = own;
+    }
     else if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
       res.writeHead(301, { Location: p + "/" + (u.search || "") });
       return res.end();
@@ -259,8 +274,10 @@ const server = http.createServer(async (req, res) => {
     if (!fs.existsSync(file) && p.startsWith("/data/"))
       file = path.join(CDN, p);
     if (!fs.existsSync(file) && rel?.startsWith("rese/")) {
-      const versioned = path.join(CDN, "v/7c1bebf98598", rel);
-      if (fs.existsSync(versioned)) file = versioned;
+      for (const b of new Set([clientBuild.BUILD, clientBuild.MIRROR])) {
+        const versioned = path.join(CDN, "v", b, rel);
+        if (fs.existsSync(versioned)) { file = versioned; break; }
+      }
     }
     if (!fs.existsSync(file) && rel !== null && !OFFLINE) {
       let upstream = await fetch("https://cdn-mct.tepaylink.vn/h5/" + rel, {
@@ -296,7 +313,7 @@ const server = http.createServer(async (req, res) => {
     let etag = generated ? generated.etag : null;
     if ([".html", ".js", ".css", ".json"].includes(ext)) {
       let text = data.toString();
-      if (file === PORTAL_INDEX) text = portalTheme.injectPortal(text);
+      if (PORTAL_INDEX.has(file)) text = portalTheme.injectPortal(text);
       text = text
         .replaceAll("https://cdn-mct.tepaylink.vn/h5", "/cdn")
         .replaceAll("https://h5.mongchiton.vn", "")
@@ -397,7 +414,7 @@ const admin = require("./admin/http.cjs")({
     gameplay.tasks.sync(ws);
     gameplay.guild.login(ws);
     gameplay.jump.state(ws);                             // Ấn Lăng Ba and the jump pool
-    for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie, gameplay.lianti, gameplay.equipSets, gameplay.guideSettings, gameplay.flashShop, gameplay.siegeHead, gameplay.chienHon, gameplay.thichKhach, gameplay.formation, gameplay.discord, gameplay.napTichLuy, gameplay.tenMau, gameplay.playerHead, gameplay.tieuPhi,
+    for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie, gameplay.lianti, gameplay.equipSets, gameplay.guideSettings, gameplay.flashShop, gameplay.siegeHead, gameplay.chienHon, gameplay.thichKhach, gameplay.formation, gameplay.discord, gameplay.napTichLuy, gameplay.tenMau, gameplay.bagLock, gameplay.playerHead, gameplay.tieuPhi,
       gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
       gameplay.arena, gameplay.huashan, gameplay.flying, gameplay.amulet, gameplay.feast, gameplay.luckycard,
       gameplay.doiPhai, gameplay.honHoan, gameplay.lucLong, gameplay.thienPhu, gameplay.yuanpan, gameplay.vanBao,
@@ -588,7 +605,7 @@ wss.on("connection", (ws, req) => {
           gameplay.social.login(ws);
           gameplay.guild.login(ws);
           // Systems read out of the original client; each answers the panel's "request" op.
-          for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie, gameplay.lianti, gameplay.equipSets, gameplay.guideSettings, gameplay.flashShop, gameplay.siegeHead, gameplay.chienHon, gameplay.thichKhach, gameplay.formation, gameplay.discord, gameplay.napTichLuy, gameplay.tenMau, gameplay.playerHead, gameplay.tieuPhi,
+          for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie, gameplay.lianti, gameplay.equipSets, gameplay.guideSettings, gameplay.flashShop, gameplay.siegeHead, gameplay.chienHon, gameplay.thichKhach, gameplay.formation, gameplay.discord, gameplay.napTichLuy, gameplay.tenMau, gameplay.bagLock, gameplay.playerHead, gameplay.tieuPhi,
             gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
             gameplay.arena, gameplay.huashan]) m.login(ws);
           gameplay.pvp.login(ws);
@@ -598,6 +615,8 @@ wss.on("connection", (ws, req) => {
           gameplay.inventory.qualities(ws);              // S1442: item quality colours (docs/ITEM-ASSETS.md)
           gameplay.welfare.login(ws);                    // Phúc lợi: count the login day, push the Hint dots
           gameplay.gift.login(ws);                       // Nhận quà: event-bar dot
+          gameplay.vanTieu.login(ws);                    // Vận tiêu S1063, sent on every scene load as recorded
+          gameplay.guildFlag.login(ws);                  // Cờ bang: S1074 flag hour, S1072 tags of flag holders here
           gameplay.doubleExp.login(ws);                  // Giờ nhân đôi notice
           send(ws,116,w=>{w.u32(r.id);appearance.write(w,r)});
           continue;
