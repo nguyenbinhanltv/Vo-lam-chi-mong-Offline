@@ -9,3 +9,6 @@ mongchiton-runtime/server/storage/**/*.tmp
 
 # Raw traffic captures (tickets, tokens, other players): never commit
 mongchiton-runtime/server/storage/captures/
+
+# Local preview config (Claude desktop)
+.claude/launch.json
