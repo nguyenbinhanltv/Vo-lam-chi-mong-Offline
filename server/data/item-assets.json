@@ -9712,7 +9712,8 @@
    ],
    "files": {
     "data/avatar/clothes/mid10111.tse": "present",
-    "data/avatar/clothes/midm10111.tse": "present"
+    "data/avatar/clothes/midm10111.tse": "present",
+    "data/avatar/clothes/midf10111.tse": "absent"
    }
   },
   {
@@ -9964,7 +9965,8 @@
    ],
    "files": {
     "data/avatar/clothes/mid10139.tse": "present",
-    "data/avatar/clothes/midm10139.tse": "present"
+    "data/avatar/clothes/midm10139.tse": "present",
+    "data/avatar/clothes/midf10139.tse": "absent"
    }
   },
   {
