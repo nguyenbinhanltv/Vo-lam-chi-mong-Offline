@@ -4,6 +4,8 @@
   "despawnMs": 120000,
   "pickRange": 2,
   "maxPerScene": 300,
+  "collectKillsPerGood": 400,
+  "collectNote": "LOCAL: an antique (Thu thập đồ cổ, items 20041-20240) drops from the monster and scene the client table resolved-data/client-data/shouji.json names, with chance count / collectKillsPerGood per kill (shouji.cjs collectDrops). The link is the client's; the rate is this server's.",
   "itemAvatar": 0,
   "excludeCfgIds": [2456, 2457],
   "normal": { "maxPerKill": 3, "money": { "chance": 0.25, "base": 5, "perLevel": 2, "multiplier": 1 } },
