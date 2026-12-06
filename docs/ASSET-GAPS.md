@@ -57,7 +57,8 @@ P2 = niche, paid-only or blocked. **Effort**: S ≤ ½ day, M ≈ 1–2 days, L 
 
 | Item | Used in | Status | Player impact | Best way to get the real thing | Effort | Prio |
 |---|---|---|---|---|---|---|
-| Field monster placement and stats in the ~130 scenes not captured (only 11 scenes have observed S13 rows; 62 scenes have no monsters at all, e.g. Doanh Trại, Mê Cung, Thiên Quan 14–20, Cổ Mộ Mật Thất 4–5, Vạn Bảo Các) | `monsters.cjs`, `resolved-data/original-monster-spots.json`, `world-coverage.json` | unverified (volamcm `monster-points`) or missing | Empty or approximate maps outside the starter zones | CAP: walk each scene (free), export S13/S103 rows with `capture-decode.cjs`; regenerate `world-coverage.json`. Town/interior scenes legitimately have none | L | P0 |
+| Field monster placement and stats in the ~130 scenes not captured (only 11 scenes have observed S13 rows) | `monsters.cjs`, `resolved-data/original-monster-spots.json`, `world-coverage.json` | unverified (volamcm `monster-points`) or missing | Approximate maps outside the starter zones | CAP: walk each scene (free), export S13/S103 rows with `capture-decode.cjs`; regenerate `world-coverage.json` | L | P0 |
+| The 62 scenes with no monsters, by kind (see the split below the table) | `world-coverage.json`, `instances.json` | 14 need none; 37 dungeon floors borrowed or empty; 11 event/PvP arenas missing | Only the dungeon and event rows matter | Dungeon floors: CAP a run of each dungeon (section 4). Event arenas: CAP at event time (section 4). Towns: nothing to do | L | P1 |
 | 1,290 monster models/HP known only from volamcm (37 cross-checked with 0 conflicts) | `quest-spawns.cjs` `DEFAULT_VERIFY`, field spawns `modelSource:'play.volamcm.com'`, instances, guild-flag, van-tieu | unverified | Low risk (overlap shows no conflicts) | CAP during step 3 confirms each id seen; mark verified ids in `original-monsters.json`. Remaining ids stay unverified | M | P1 |
 | Monster levels for volamcm-only quest targets (159 quests, 104 ids) | `quest-spawns.cjs` | LOCAL (taken from the quest level) | A quest mob may be over- or under-levelled | CAP when the quest target is reachable in the field; VLC monster table if supplied | M | P2 |
 | Quest-target spawn position for 69 elite/instance quests | `quest-spawns.cjs` | LOCAL (beside the player) | Works, but not where the original puts it | VLC sealed `monster-point-table.json`; CAP for the dungeon versions | M | P2 |
@@ -76,6 +77,12 @@ P2 = niche, paid-only or blocked. **Effort**: S ≤ ½ day, M ≈ 1–2 days, L 
 | Skill overrides 57002–57006 | `skill-timing.json` `overrides` | unverified (no source) | Cast timing of 5 skills | DEC `skilltip.json`; CAP a cast of each | S | P2 |
 | Luyện thể feeding (bar step, blessing, 30 % food drop) | `lianti.cjs` | LOCAL | Body-training pace | CAP S757/S758 while feeding (food is an in-game drop; free) | S | P1 |
 | PvP rules (protect level, safe hubs, revenge/assassination rewards, duel) | `pk-rules.json`, `pvp.cjs` | LOCAL | PK balance | CAP the PK panel texts; DEC the client strings; rewards need PK on the original (other players: NONE) | M | P2 |
+
+The 62 scenes with no monsters (`world-coverage.json`):
+
+- **Towns and interiors, none expected (14):** 20002 Tương Dương, 20016 Bạch Hổ Đường, 20017 Binh Khí Phòng, 20018 Cổ Mộ Thất, 20019 Tuyệt Tình Cốc-Điện, 20020 Lục Gia Trang-Phòng, 20021/20024 Phòng Khách, 20022 Hiên Nhà, 20023 Sảnh Chính, 20025 Tửu Quán, 20027 Phòng Sổ Sách, 20028 Tương Dương Phủ, 20230 Vạn Bảo Các.
+- **Dungeon floors (37):** Mê Cung 1–14 and 16 (20033, 20177–20189, 20191; borrowed at run time), Doanh Trại 1, 2, 3, 5, 9, 12, 15, 17, 18, 19 (20058, 20059, 20061, 20062, 20064, 20115, 20067, 20068, 20142, 20069; partly borrowed), Thiên Quan and Thiên Quan 14–20 (20034, 20051–20057), Cổ Mộ Mật Thất 4–5 (20220, 20221), 20170 Chung Nam 2 BOSS Phó Bản, 20037 Tàng Long Đàm.
+- **Event and PvP arenas (11):** 20175 Phu Tử Trận, 20176 Lưỡng Nghi Trận, 20215 Vân Đài Trận, 20222 Thập Tự Trận, 20195 Vạn thú tập kích, 20196 Luận Kiếm Đài, 20197 Chiến trường liên server, 20227/20245 Viên Nguyệt, 20246/20248 Hoa Sơn.
 
 ## 2. Quests
 
@@ -170,13 +177,14 @@ exist and their size, writing nothing. The real hits are expected to be a small 
 |---|---|---|---|---|---|---|
 | Mount avatars `clothes/mid777842568.tse`, `mid777843114.tse`: requested at runtime, not a known 404 | mounts | missing | Mount drawn invisible | CDN: `node server/scripts/fetch-assets.cjs --from-misses` | S | P0 |
 | Unprobed avatar/icon ids in the grown ranges (above) | all panels | unknown | Possible blank icons | CDN: `--dry-run` first, then a normal run until it downloads 0 | M | P1 |
-| 218 item ids with no icon id in any source (mostly amulet relics 10001…); 18 with no name | `item-asset-coverage.json` | missing | Blank icon/name | PUB `goods.json` icon field for ids it defines; DEC `amulet.json` for relics; re-run `item-assets.cjs` | S | P1 |
-| 39 big icons the CDN does not have (e.g. 5746, 6145, 2145, 2166, 2176, 2855, 3138, 3312, 3929, 4000, 4003) | ico_big | missing at source | Big icon blank (same on the original) | NONE. Optional serve-time fallback to the small icon, marked local | S | P2 |
+| 102 catalog items with no small icon: 94 have no icon id in any source (73 are the 320001… Hoàng Đạo/star pieces, 15 bows 1141xx and darts 1181xx whose `weapon.json` rows carry only an avatar), 8 have an icon id the CDN lacks (21055, 721070, 732243/732244, 735126–735144) | `item-asset-coverage.json` (regenerated 2026-12-06 with the publisher layer: 4,527 items, 4,425 with icon, 4,405 with big icon, 0 without a name) | missing | Blank icon in the bag for those items | CAP: S240 of the item when shown in a panel gives its icon id. Bows/darts: DEC the weapon panel (it may draw them from the avatar). Then re-run `item-assets.cjs` | S | P2 |
+| 4 Tinh Linh spirit models (734354 → 12577, 734503 → 13640, 734504 → 13693, 734590 → 12611) not in the mirror | `item-asset-coverage.json` `modelMissing` | missing | None on the mirror (Tinh Linh is c4e0-only) | CDN: fetch the four `clothes/mid<model>` when the mirror moves to c4e0 | S | P2 |
+| 6 catalog big icons the CDN does not have (732243, 732244, 735126, 735132, 735138, 735144); the CDN 404 list also holds 2145, 2166, 2176, 2855, 3138, 3312, 3929, 4000, 4003, 5746, 6145 | ico_big | missing at source | Big icon blank (same on the original) | NONE. Optional serve-time fallback to the small icon, marked local | S | P2 |
 | `eid1`, `res/data/uiRes/1..8.jpg`, `res/ui/9..12.jpg`, 2 `@data` vmaps, `paodan` frames, cart frames beyond length | client requests | absent on the CDN | Nothing drawn (same as the original) | NONE; nothing to do | — | P2 |
 | 3 encrypted runtime files `rese/1/70/…`, `1/f1/…`, `1/fb/…` | runtime | CDN 404 | Unknown logical name | NONE | — | P2 |
 | Newer-build art not drawable by the mirror: flying effects 992001–992026 (`khoi-khi-*.webp`), look kinds 26/57/60–63, weapon-look slot 99, Tinh Linh page, 33 skilltip rows, 31 target heads | `ITEM-ASSETS.md` §6, `flying-effects.json` | dormant | None on the mirror | Only relevant if the mirror moves to c4e0fb041d42; its tree is complete (`cdn-absent-c4e0fb041d42.json`) | — | P2 |
 | Weapon look on S116 (no catalog item has a weapon look) | A6, `weapon.cjs` | missing | Weapon choice not shown | PUB `goods.json` look fields; CAP S116 of a character showing a look weapon | S | P2 |
-| Monster sounds | `resolved-data/audio.json` (`unresolved` list) | partly unresolved | Some monsters silent | DEC the client sound tables for the unresolved model ids | S | P2 |
+| Monster sounds: one model unresolved (1000) | `resolved-data/audio.json` `unresolved` | missing | One monster silent | DEC the client sound table for model 1000 | S | P2 |
 | Scene music, UI sounds, skill sounds | client | complete (bgm 35/35, sfx 1/1) | — | — | — | — |
 | Map tiles and terrain for all 144 scenes | `client/…/rese`, `resolved-data/map` | complete | — | — | — | — |
 | Brand logo | `src/brand.cjs`, `server/public/brand/` | LOCAL by design (project logo) | — | Keep | — | — |
