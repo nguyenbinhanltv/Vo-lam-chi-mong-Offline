@@ -108,7 +108,7 @@ test('register link literal matches the obfuscated client string table', async (
 test('HTTP: register page, portal flow, ticket redeem, name-only login refused', { timeout: 20000 }, async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mct-auth-')), port = 32183;
   const child = spawn(process.execPath, ['server/index.cjs'], {
-    env: { ...process.env, OPEN_LOGIN: '', MYSQL_URL: '', REDIS_URL: '', PORT: String(port), STATE_FILE: path.join(dir, 'state.json') },
+    env: { ...process.env, OPEN_LOGIN: '', MYSQL_URL: '', REDIS_URL: '', PORT: String(port), STATE_FILE: path.join(dir, 'state.json'), SERVER_NAME: ' VIP Tông môn ' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const base = `http://127.0.0.1:${port}`;
@@ -139,7 +139,9 @@ test('HTTP: register page, portal flow, ticket redeem, name-only login refused',
     assert.equal(login.status, 200);
     const servers = await fetch(base + '/lapi/servers', { headers: { authorization: 'Bearer ' + login.body.session } });
     assert.equal(servers.status, 200);
-    assert.equal((await servers.json()).servers[0].page, `http://127.0.0.1:${port}/choi/`);
+    const listed = (await servers.json()).servers[0];
+    assert.equal(listed.page, `http://127.0.0.1:${port}/choi/`);
+    assert.equal(listed.name, 'VIP Tông môn');
     const { body: { ticket, server } } = await post('/lapi/ticket', { server: 1000 }, login.body.session);
     assert.equal(server.http, `http://127.0.0.1:${port}`);
     const resolved = await post('/lapi/resolve', { ticket });

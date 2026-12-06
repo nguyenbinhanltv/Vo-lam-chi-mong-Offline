@@ -126,7 +126,8 @@ const sv = {
   state: "open",
   id: 1000,
   no: 1,
-  name: "Local",
+  // Shown in the portal's server list. SERVER_NAME renames it (trimmed, at most 32 characters).
+  name: String(process.env.SERVER_NAME || "").trim().slice(0, 32) || "Local",
   label: "S1",
   status: 1,
   load: 1,
