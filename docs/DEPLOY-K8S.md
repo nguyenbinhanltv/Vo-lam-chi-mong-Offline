@@ -122,13 +122,44 @@ Rancher UI, on the target cluster:
    ```
 
 5. **Watch it start.** Go to Workloads → Deployments → `mongchiton` → the pod → View Logs. The first start loads the data (the startup probe allows up to 5 minutes). Then `/healthz` turns the pod Ready.
-6. **TLS.** If cert-manager is installed, uncomment `cert-manager.io/cluster-issuer` in the ingress. Otherwise:
-   - create a TLS secret `mongchiton-tls` (Storage → Secrets → TLS Certificate) from your certificate;
-   - or remove the `tls` block and serve plain HTTP.
+6. **HTTPS.** The ingress asks the cluster's cert-manager issuer `letsencrypt-prod` for a certificate. See the next section.
 
    The client builds its links from `Host` and `X-Forwarded-Proto`, which ingress-nginx sets, so HTTPS works without other changes.
 
 Open `https://your-domain/`, register at `/dang-ky/`, and play.
+
+### HTTPS with cert-manager
+
+The cluster's existing cert-manager `ClusterIssuer` named `letsencrypt-prod` issues the certificate. The ingress already asks for it:
+
+- the annotation `cert-manager.io/cluster-issuer: letsencrypt-prod`;
+- a `tls` block for your domain, with the secret `mongchiton-tls`.
+
+cert-manager creates the certificate in that secret and renews it before it expires. If your issuer has another name, change the annotation (`kubectl get clusterissuer`).
+
+**In Rancher, without editing YAML:**
+
+1. Go to Service Discovery → Ingresses → `mongchiton` → ⋮ → Edit Config.
+2. Under **Labels & Annotations**, add the annotation `cert-manager.io/cluster-issuer` = `letsencrypt-prod`.
+3. Under **Certificates**, add your domain as host, with the secret name `mongchiton-tls`.
+4. Save.
+
+**Check the certificate.** `mongchiton-tls` should show `READY=True`, usually within 1–2 minutes:
+
+```bash
+kubectl -n mongchiton get certificate
+kubectl -n mongchiton describe challenge     # only while it is not ready
+```
+
+If it stays not ready, check the two things the HTTP-01 challenge needs:
+
+- the domain's DNS points at the ingress;
+- port 80 is open from the internet.
+
+**Without cert-manager:**
+
+- create `mongchiton-tls` yourself (Storage → Secrets → TLS Certificate);
+- or remove the `tls` block and the annotation, and serve plain HTTP.
 
 ### k3s with Traefik instead of ingress-nginx
 
