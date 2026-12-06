@@ -23,13 +23,13 @@ server/
 ├── data/             # Danh mục kỹ năng, thú cưỡi, kinh mạch, nhiệm vụ, đồ VIP
 ├── config/           # Khóa tài nguyên client và cấu hình hiệu ứng kỹ năng (có trong Git)
 ├── storage/          # Trạng thái JSON và backups khi chạy không có MySQL (không đưa vào Git)
-├── public/           # Trang đăng ký /dang-ky/
+├── public/           # Trang đăng ký /dang-ky/, trang admin, giao diện cổng, logo (brand/)
 ├── migrations/       # Cấu trúc cơ sở dữ liệu
 ├── scripts/          # Migrate, import, backup, đặt mật khẩu, VIP, giải mã dữ liệu client
 └── tests/            # Test đơn vị và tích hợp
 ```
 
-> Lưu ý: các script `capture-*.cjs`, `smoke-*.cjs`, `download-missing-terrain.cjs` và `report-world-coverage.cjs` nhắc tới bên dưới **không có trong repo này**. Tài nguyên và địa hình thiếu nay tải bằng `scripts/fetch-assets.cjs`.
+> Lưu ý: `capture-original-monsters.cjs`, `capture-volamcm-reference.cjs`, `smoke-*.cjs`, `download-missing-terrain.cjs` và `report-world-coverage.cjs` nhắc tới bên dưới **không có trong repo này**. Tài nguyên và địa hình thiếu nay tải bằng `scripts/fetch-assets.cjs`. Công cụ ghi gói tin có sẵn là `scripts/capture-ws.cjs` và `capture-decode.cjs` (xem `docs/CAPTURE.md`).
 
 `config/resources.json` chứa khóa tài nguyên. `storage/state.json` là đường dẫn mặc định khi chạy bằng JSON; `storage/backups/` giữ các bản sao trước đây. Có thể chỉ định file khác bằng `STATE_FILE`. Khi có `MYSQL_URL`, dữ liệu nhân vật vẫn được đọc/ghi qua MySQL; việc sắp xếp thư mục không đổi cơ sở dữ liệu.
 

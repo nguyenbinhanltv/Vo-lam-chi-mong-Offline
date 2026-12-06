@@ -1,0 +1,68 @@
+# Redis 7 for login sessions only (keys mct:session:<sha256(token)>, TTL = SESSION_TTL_MS).
+# Sessions are cheap to lose (players log in again), so there is no volume and no persistence.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-config
+data:
+  # Same limits as deploy/redis/mongchiton.conf. The password comes from the secret at start-up.
+  redis.conf: |
+    port 6379
+    maxmemory 128mb
+    maxmemory-policy volatile-ttl
+    save ""
+    appendonly no
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  labels: { app: redis }
+spec:
+  selector: { app: redis }
+  ports:
+    - { name: redis, port: 6379 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  labels: { app: redis }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: redis }
+  template:
+    metadata:
+      labels: { app: redis }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999         # the image's redis user
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          command: ["sh", "-c", "exec redis-server /etc/redis/redis.conf --requirepass \"$REDIS_PASSWORD\""]
+          ports:
+            - { name: redis, containerPort: 6379 }
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: mongchiton-db-secrets, key: REDIS_PASSWORD } }
+            - name: REDISCLI_AUTH      # lets redis-cli in the probes authenticate
+              valueFrom: { secretKeyRef: { name: mongchiton-db-secrets, key: REDIS_PASSWORD } }
+          volumeMounts:
+            - { name: config, mountPath: /etc/redis }
+          livenessProbe:
+            exec: { command: ["redis-cli", "ping"] }
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            exec: { command: ["redis-cli", "ping"] }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 192Mi }
+      volumes:
+        - name: config
+          configMap: { name: redis-config }

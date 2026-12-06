@@ -1,0 +1,44 @@
+# One-off: create or update the tables (npm run db:migrate) and, with IMPORT_STATE=1, copy the JSON state
+# from the game volume into an empty database. Reads MYSQL_URL from mongchiton-secrets.
+# Scale the game server to 0 first (the volume is ReadWriteOnce and the import needs a quiet state):
+#   kubectl -n mongchiton scale deploy/mongchiton --replicas=0
+#   kubectl -n mongchiton apply -f deploy/k8s/data/migrate-job.yaml
+#   kubectl -n mongchiton logs -f job/mongchiton-db-migrate
+#   kubectl -n mongchiton delete job mongchiton-db-migrate
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongchiton-db-migrate
+  namespace: mongchiton
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels: { app: mongchiton-db-migrate }   # allowed through mysql-from-game
+    spec:
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 1000
+      imagePullSecrets:
+        - name: registry-credentials   # remove if the registry is public
+      containers:
+        - name: migrate
+          image: registry.example.com/mongchiton:1.0.0   # the same image and tag as kustomization.yaml
+          env:
+            - { name: IMPORT_STATE, value: "0" }   # "1": also import server/storage/state.json (empty DB only)
+            - name: MYSQL_URL
+              valueFrom: { secretKeyRef: { name: mongchiton-secrets, key: MYSQL_URL } }
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              npm run db:migrate
+              if [ "$IMPORT_STATE" = "1" ]; then
+                IMPORT_STATE_FILE=/app/server/storage/state.json node server/scripts/import-state.cjs --apply
+              fi
+          volumeMounts:
+            - { name: storage, mountPath: /app/server/storage }
+      volumes:
+        - name: storage
+          persistentVolumeClaim: { claimName: mongchiton-storage }

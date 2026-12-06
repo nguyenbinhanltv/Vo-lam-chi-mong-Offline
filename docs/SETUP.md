@@ -1,6 +1,6 @@
-# Mộng Chí Tôn — runtime local
+# Võ Lâm Chân Mệnh — cài đặt và vận hành
 
-Server tự dựng cho client H5 Mộng Chí Tôn (bản build `7c1bebf98598`). Gồm ba phần:
+Server tự dựng cho client H5 Mộng Chí Tôn. Mặc định dùng bản client `7c1bebf98598`; đặt `CLIENT_BUILD=c4e0fb041d42` để chạy bản mới hơn (cả hai bản đều có sẵn trong `client/`). Gồm ba phần:
 
 | Thư mục | Nội dung |
 |---|---|
@@ -203,7 +203,8 @@ Nếu dùng nginx, hãy proxy cả HTTP và đường dẫn WebSocket `/ws` về
 
 ```bash
 curl http://127.0.0.1:3100/healthz     # 200 khi khoẻ; 503 khi đang rút kết nối hoặc sau một lần lưu thất bại
-npm test                               # 574 test trong 92 file (node:test); các test có spawn server tự đặt OPEN_LOGIN=1
+npm test                               # khoảng 960 test trong 203 file (node:test); các test có spawn server tự đặt OPEN_LOGIN=1
+CLIENT_BUILD=c4e0fb041d42 npm test     # cùng bộ test cho bản client mới
 node --test server/tests/jump.test.cjs # chạy một file test
 ```
 
@@ -235,6 +236,15 @@ Tắt game server và sao lưu file state trước khi nạp.
 - **Repo GitHub này công khai.** `server/config/resources.json` (khoá tài nguyên của client) được commit vì server cần nó. `server/storage/` không còn được track từ 2026-12-04, nhưng các bản lưu cũ vẫn còn trong lịch sử git.
 
 ## Changelog
+
+**2026-12-06: bản client `c4e0fb041d42`, Kubernetes, cấu trúc repo, logo**
+- **Bản client mới `c4e0fb041d42`** (`CLIENT_BUILD`, `server/src/build.cjs`): mirror đầy đủ cả hai bản trong `client/` (~1,7 GB, `fetch-assets --verify` 0 file thiếu). Các vòng 90–115 của [`FEATURE-BACKLOG.md`](FEATURE-BACKLOG.md) đã làm: nút Sự kiện, Tiềm năng, Gói Đặc Quyền Ví, Tỷ Võ Liên Mạng, rèn Thần Khí, Tinh Linh, Ảo hoá chiêu, chống macro, hồi chiêu buff, Ủy thác phó bản, PK mục tiêu, báo cáo Tử trận, đồng hồ hồi sinh, cửa hàng điểm Chiến Hồn, Công bố tỷ lệ, tuỳ chọn bắt cặp đấu trường; các bảng Hoàng Đạo, Bàn Quay, Vương Gia mở trống. Đã đóng (thiếu bảng dữ liệu gốc): họ Công pháp mới, 12 Con Giáp, Tiệm Đổi Bảo. Còn chờ ghi gói từ bản gốc (cần thao tác tốn tiền): S899, S1305, C1163/C1164. Chi tiết giao thức: [`BUILD-c4e0fb041d42.md`](BUILD-c4e0fb041d42.md).
+- **Kubernetes:** `Dockerfile`, `.dockerignore` và bộ manifest `deploy/k8s/` (một replica, PVC, ingress-nginx có timeout WebSocket, NetworkPolicy), cùng MySQL và Redis tuỳ chọn trong cluster (`deploy/k8s/data/`). Workflow `.github/workflows/docker-image.yml` build image trên GitHub Actions và đẩy lên Docker Hub (repo private). Hướng dẫn: [`DEPLOY-K8S.md`](DEPLOY-K8S.md). Server đọc `HOST` để bind và chỉ tin `X-Real-IP` khi `TRUST_PROXY=1` hoặc kết nối đến từ loopback.
+- **Cấu trúc repo:** mã trong `mongchiton-runtime/` đã chuyển ra gốc repo; README cũ của runtime nay là tài liệu này. Server production cần `git pull`, chạy lại `deploy/install-service.sh` rồi khởi động lại (đường dẫn trong unit đổi từ `/root/vlcm/mongchiton-runtime` thành `/root/vlcm`).
+- **Logo "Mặc Long"** (`src/brand.cjs`, `server/public/brand/`): thay logo nhà phát hành ở cổng đăng nhập, màn hình tải, favicon; tắt bằng `BRAND=0`. Xem [`LOGO-REPLACEMENT.md`](LOGO-REPLACEMENT.md).
+- **Ghi gói tin:** `scripts/capture-ws.cjs` và `capture-decode.cjs` ghi và giải mã khung WebSocket của game gốc từ phiên Chrome của chính mình ([`CAPTURE.md`](CAPTURE.md)).
+- Repo đổi tên thành `vo-lam-chan-menh`.
+- Đã kiểm chứng: `npm test` khoảng 960 test đạt trên cả hai bản client; 1 test đăng nhập client gốc vẫn lỗi như trước.
 
 **2026-12-04 (đợt 2): mở khoá, Công pháp, rèn trang bị, chơi một mình, bản mới, nội dung**
 - **Mở khoá theo nhiệm vụ** (`gameplay/unlocks.cjs`, `src/client-patches.cjs`): server gửi danh sách chức năng S1190 với mọi chức năng từng khoá sau nhiệm vụ đã mở; Ám khí cấp ở cấp 14, cung ở cấp 60. Lớp sửa client lúc phục vụ file (đổi chữ "hoàn thành nhiệm vụ" thành yêu cầu cấp), tắt bằng `CLIENT_PATCHES=0`.
