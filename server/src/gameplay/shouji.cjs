@@ -12,8 +12,11 @@
 // LOCAL: Submit hands in what the bag holds of each good, up to the count still missing, and the set becomes
 // complete once every good is full. Reward gives the rewardDesc's points (10 by default), split at random
 // over the four potential points and added straight to role.points ("hệ thống tự phân phối"); role.shoujiPoints
-// keeps the total so the admin allowance check does not take them back. Note that the
-// collection items (20041-20240) are not in this server's item catalog, so nothing drops them yet.
+// keeps the total so the admin allowance check does not take them back.
+// Drops: the collection items 20041-20240 are defined by the publisher catalog (resolved-data/publisher/goods.json),
+// and each good in the table names the monster and scene that drops it. collectDrops() turns that into drops.cjs
+// entries; which monster drops which good is the client's, the chance is LOCAL: count / collectKillsPerGood
+// (server/data/drop-rules.json), so a good needed 20 times drops more often than one needed twice.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -97,3 +100,7 @@ module.exports = function createShouji({ send, save = () => {}, take, changed = 
 module.exports.SIZES = {};
 module.exports.loadSets = loadSets;
 module.exports.rewardPoints = rewardPoints;
+// One drops.cjs entry per good: { sceneId, monster (name), item, chance }.
+module.exports.collectDrops = (sets = loadSets(), killsPerGood = 400) => sets.flatMap(set => set.goods
+  .filter(g => Number.isInteger(g.scene) && g.monster && Number.isInteger(g.id))
+  .map(g => ({ sceneId: g.scene, monster: g.monster, item: g.id, chance: Math.min(1, (g.count || 1) / killsPerGood) })));

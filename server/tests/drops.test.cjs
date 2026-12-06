@@ -18,14 +18,14 @@ function readGround(b) {
 }
 
 // `queue` feeds the RNG; once empty it returns `rest` (0.99 misses every roll).
-function setup({ queue = [], rest = 0.99, members } = {}) {
+function setup({ queue = [], rest = 0.99, members, collectDrops } = {}) {
   let time = 1_000_000;
   const packets = [], world = new World({ enter: () => {}, leave: () => {} });
   const send = (ws, id, fn) => { const w = new Writer(); fn(w); packets.push({ ws, id, b: w.bytes() }); };
   const inventory = createInventory({ send, save: () => {}, self: () => {}, sheet: () => {} });
   const notices = [];
   const drops = createDrops({ send, world, save: () => {}, notice: (ws, text) => notices.push({ ws, text }),
-    members, random: () => queue.length ? queue.shift() : rest, now: () => time,
+    members, collectDrops, random: () => queue.length ? queue.shift() : rest, now: () => time,
     grant: (r, id, n) => inventory.grant(r, id, n) });
   const player = (id, x = 80, y = 20) => {
     const ws = { ready: true, readyState: 1, role: { id, name: 'P' + id, party: 1, level: 10, copper: 0, scene: 20001, x, y } };
@@ -250,4 +250,21 @@ test('a drop inside a private dungeon copy stays in that copy', () => {
   h.move(inside, coin.x, coin.y);
   h.pick(inside, coin.id);
   assert.equal(inside.role.copper, 25);
+});
+
+test('antiques drop from the monster and scene the client collection table names, at the LOCAL rate', () => {
+  const collect = require('../src/gameplay/shouji.cjs').collectDrops(undefined, rules.collectKillsPerGood);
+  const lang = collect.filter(c => c.sceneId === 20009 && c.monster === 'Lãng Nhân');
+  assert.ok(lang.length >= 2, 'Lãng Nhân drops several goods in 20009');
+  assert.ok(lang.every(c => c.chance > 0 && c.chance <= 1));
+  const kill = (rest, over) => {
+    const h = setup({ rest, collectDrops: collect }), ws = h.player(1);
+    return h.drops.killed(ws, h.monster({ name: 'Lãng Nhân', cfgId: 99999, entity: { scene: 20009 }, ...over })).map(i => i.itemId);
+  };
+  const ids = kill(0.01);
+  for (const c of lang) assert.equal(ids.includes(c.item), c.chance > 0.01, `${c.item} at chance ${c.chance}`);
+  assert.ok(ids.some(id => id >= 20041 && id <= 20240), 'a hit roll drops antiques');
+  assert.ok(kill(0.99).every(id => id < 20041 || id > 20240), 'a missed roll drops no antique');
+  assert.ok(kill(0.01, { entity: { scene: 20001 } }).every(id => id < 20041 || id > 20240), 'the same monster on another scene drops none');
+  assert.ok(kill(0.01, { name: 'Cáo Trắng' }).every(id => id < 20041 || id > 20240), 'another monster drops none');
 });
